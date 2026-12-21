@@ -26,6 +26,8 @@ sealed class OTask extends TaskBase {
 
   /// データ受信済みかどうか
   bool get isFetched;
+
+  OTask Function() get copy;
 }
 
 /// 日単位タスクの OutputData
@@ -42,6 +44,9 @@ abstract class ODailyTask with DailyTaskBase, _$ODailyTask implements OTask {
     required Review review,
     required bool isFetched,
   }) = _ODailyTask;
+
+  @override
+  ODailyTask Function() get copy => () => copyWith();
 }
 
 /// 週単位タスクの OutputData
@@ -61,6 +66,9 @@ abstract class OWeeklyTask with WeeklyTaskBase, _$OWeeklyTask implements OTask {
     required bool shouldIdentify,
     required bool willRemainPlaceholder2,
   }) = _OWeeklyTask;
+
+  @override
+  OWeeklyTask Function() get copy => () => copyWith();
 
   /// **編集可能な** 週単位タスクの仮データを生成するファクトリ
   ///
@@ -100,6 +108,9 @@ abstract class OMonthlyTask
     required Review review,
     required bool isFetched,
   }) = _OMonthlyTask;
+
+  @override
+  OMonthlyTask Function() get copy => () => copyWith();
 }
 
 /// 年単位タスクの OutputData
@@ -116,6 +127,9 @@ abstract class OYearlyTask with YearlyTaskBase, _$OYearlyTask implements OTask {
     required Review review,
     required bool isFetched,
   }) = _OYearlyTask;
+
+  @override
+  OYearlyTask Function() get copy => () => copyWith();
 }
 
 extension OTaskListExtension on List<OTask> {

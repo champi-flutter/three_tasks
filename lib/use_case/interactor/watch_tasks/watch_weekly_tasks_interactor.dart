@@ -4,7 +4,7 @@ import 'package:three_tasks/data_foundation/task_base/task_list.dart';
 import 'package:three_tasks/domain/entity/e_task/e_task.dart';
 import 'package:three_tasks/use_case/input_boundary/watch_tasks/watch_weekly_tasks_use_case.dart';
 import 'package:three_tasks/use_case/output_boundary/weekly_tasks_presenter.dart';
-import 'package:three_tasks/use_case/output_data/o_task/converter/task_output_converter.dart';
+import 'package:three_tasks/use_case/output_data/o_task/converter/e_to_o_task.dart';
 import 'package:three_tasks/use_case/output_data/o_task/o_task.dart';
 import 'package:three_tasks/use_case/output_data/tasks_output_data/weekly_task_output_data.dart';
 import 'package:three_tasks/use_case/repository_interface/data_repository.dart';

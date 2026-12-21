@@ -27,6 +27,8 @@ sealed class VTask extends TaskBase {
 
   /// データ受信済みかどうか
   bool get isFetched;
+
+  VTask Function() get copy;
 }
 
 /// 日単位のタスククラス
@@ -54,6 +56,9 @@ abstract class VDailyTask with DailyTaskBase, _$VDailyTask implements VTask {
         review: Review(result: null, next: null),
         isFetched: true,
       );
+
+  @override
+  VDailyTask Function() get copy => () => copyWith();
 }
 
 /// 週単位のタスククラス
@@ -109,6 +114,9 @@ abstract class VWeeklyTask with WeeklyTaskBase, _$VWeeklyTask implements VTask {
         shouldIdentify: false,
         willRemainPlaceholder2: true,
       );
+
+  @override
+  VWeeklyTask Function() get copy => () => copyWith();
 }
 
 /// 月単位のタスククラス
@@ -138,6 +146,9 @@ abstract class VMonthlyTask
         review: Review(result: null, next: null),
         isFetched: true,
       );
+
+  @override
+  VMonthlyTask Function() get copy => () => copyWith();
 }
 
 /// 年単位のタスククラス
@@ -165,6 +176,9 @@ abstract class VYearlyTask with YearlyTaskBase, _$VYearlyTask implements VTask {
         review: Review(result: null, next: null),
         isFetched: true,
       );
+
+  @override
+  VYearlyTask Function() get copy => () => copyWith();
 }
 
 extension VTaskListExtension on List<VTask> {

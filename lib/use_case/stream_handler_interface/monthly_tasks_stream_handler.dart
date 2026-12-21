@@ -1,6 +1,6 @@
 import 'package:custom_core_types/custom_core_types.dart';
 import 'package:three_tasks/data_foundation/task_base/task_list.dart';
-import 'package:three_tasks/domain/entity/e_task/e_task.dart';
+import 'package:three_tasks/use_case/stream_data/s_task/s_task.dart';
 
 /// 月単位タスクのキャッシュストリームを扱うクラス
 ///  - [listen]: ストリームを指定して購読を開始する。
@@ -10,6 +10,6 @@ import 'package:three_tasks/domain/entity/e_task/e_task.dart';
 ///  - [dispose]: 購読の取り扱いを明示的に終了する。
 ///  - [add]: データをストリームに流す。
 abstract class MonthlyTasksStreamHandler
-    extends SingleStreamHandlerInterface<Map<Month, TaskList<EMonthlyTask>>> {
+    extends SingleStreamHandlerInterface<Map<Month, TaskList<SMonthlyTask>>> {
 }
 

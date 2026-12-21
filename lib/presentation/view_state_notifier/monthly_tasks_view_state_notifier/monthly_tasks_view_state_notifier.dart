@@ -1,25 +1,26 @@
-
 import 'package:custom_core_types/custom_core_types.dart';
 import 'package:flutter/foundation.dart';
 import 'package:riverpod_wrapper/riverpod_wrapper.dart';
 import 'package:three_tasks/data_foundation/task_base/task_list.dart';
 import 'package:three_tasks/di/use_case_providers/use_case_providers.dart';
-import 'package:three_tasks/presentation/notifier/tasks_state_notifier/tasks_state_notifier.dart';
-import 'package:three_tasks/presentation/presenter/yearly_tasks_presenter_impl.dart';
+import 'package:three_tasks/presentation/presenter/monthly_tasks_presenter_impl.dart';
+import 'package:three_tasks/presentation/view_state/v_task/task_list_view_state.dart';
 import 'package:three_tasks/presentation/view_state/v_task/v_task.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:three_tasks/presentation/view_state_updater/tasks_view_state_updater/tasks_view_state_updater.dart';
 import 'package:three_tasks/use_case/input_boundary/notify_access/notify_tasks_access_use_case.dart';
-import 'package:three_tasks/use_case/input_boundary/watch_tasks/watch_yearly_tasks_use_case.dart';
+import 'package:three_tasks/use_case/input_boundary/watch_tasks/watch_monthly_tasks_use_case.dart';
 import 'package:three_tasks/use_case/input_data/task_input_data/notify_tasks_access/notify_tasks_access_input_data.dart';
 
-part 'yearly_tasks_view_state_notifier.g.dart';
+part 'monthly_tasks_view_state_notifier.g.dart';
 
-/// 年単位タスク View Model
+/// 月単位タスク View Model
 @riverpod
-class YearlyTasksViewStateNotifier extends _$YearlyTasksViewStateNotifier implements YearlyTasksPresenterImpl{
+class MonthlyTasksViewStateNotifier extends _$MonthlyTasksViewStateNotifier
+    implements MonthlyTasksViewStateUpdater {
   // todo 初期化
   @override
-  LazyMapViewState<int, TaskList<VYearlyTask>> build() {
+  LazyMapViewState<Month, TaskListViewState<VMonthlyTask>> build() {
     // リスト要素数 0 （データ未受信）時の仮データ（ID: -1 ）
     // ハンドラ（`_handleDayTasksUpdating`）が1回起動して初めて実際のデータが表示される
     return LazyMapViewState(
@@ -30,61 +31,59 @@ class YearlyTasksViewStateNotifier extends _$YearlyTasksViewStateNotifier implem
   }
 
   /// リスト要素数 0 （データ未受信）時の仮データ（ID: -1 ）
-  TaskList<VYearlyTask> _placeholder(int targetYear) => TaskList<VYearlyTask>(
-    VYearlyTask.placeholder(),
-    VYearlyTask.placeholder(),
-    VYearlyTask.placeholder(),
-  );
+  TaskListViewState<VMonthlyTask> _placeholder(Month targetMonth) =>
+      TaskListViewState<VMonthlyTask>.placeholder(
+        VMonthlyTask.placeholder(),
+      );
 
   // todo 依存先
   /// タスク監視フローへのアクセス
-  WatchYearlyTasksUseCase get _watchYearlyTasksUseCase =>
-      ref.read(watchYearlyTasksUseCaseProvider);
+  WatchMonthlyTasksUseCase get _watchMonthlyTasksUseCase =>
+      ref.read(watchMonthlyTasksUseCaseProvider);
 
   /// アクセス通知フローへのアクセス
-  NotifyYearlyTasksAccessUseCase get _notifyYearlyTasksAccessUseCase =>
-      ref.read(notifyYearlyTasksAccessUseCaseProvider);
+  NotifyMonthlyTasksAccessUseCase get _notifyMonthlyTasksAccessUseCase =>
+      ref.read(notifyMonthlyTasksAccessUseCaseProvider);
 
   /// アクセスを通知する
-  void _onAccess(int year)=>_notifyYearlyTasksAccessUseCase.execute(
-    NotifyYearlyTasksAccessInputData(year: year),
-  );
+  void _onAccess(Month month) => _notifyMonthlyTasksAccessUseCase.execute(
+        NotifyMonthlyTasksAccessInputData(month: month),
+      );
 
   /// 監視フローを開始する
-  void _startWatching(int targetYear) {
+  void _startWatching(Month targetMonth) {
     // 未来の日付なら何もしない
-    if(targetYear > thisYear){
+    if (targetMonth > thisMonth) {
       return;
     }
-    _watchYearlyTasksUseCase.initAt(targetYear);
+    _watchMonthlyTasksUseCase.initAt(targetMonth);
   }
-
 
   /// View State 更新メソッド
   ///
   /// キャッシュは追加されるたびに、LFU 方式で evict される。
   @override
-  void update(Map<int, TaskList<VYearlyTask>> newData) {
-    final Map<int, LazyViewState<TaskList<VYearlyTask>>> newStateMap = {};
+  void update(Map<Month, TaskListViewStateSnapshot<VMonthlyTask>> newData) {
+    final Map<Month, LazyViewState<TaskListViewState<VMonthlyTask>>> newStateMap = {};
     // リビルドを行うトリガー
     bool isChanged = false;
     // 各エントリ（月とタスクリスト）
-    for(final newEntry in newData.entries){
-      final int targetYear = newEntry.key;
-      final TaskList<VYearlyTask> newTaskList = newEntry.value;
+    for (final newEntry in newData.entries) {
+      final Month targetMonth = newEntry.key;
+      final TaskListViewState<VMonthlyTask> newTaskList = newEntry.value.data;
       // 中身が違うのを確認したら、リビルドトリガーをオンにする
-      if (!newTaskList.isUnorderedEqualTo(state[targetYear])) {
+      if (!newTaskList.isUnorderedEqualTo(state[targetMonth])) {
         isChanged = true;
       }
-      newStateMap[targetYear] = LazyViewState.data(newTaskList);
+      newStateMap[targetMonth] = LazyViewState.data(newTaskList);
     }
-    if(isChanged) {
+    if (isChanged) {
       // state を更新してリビルドを促す
       state = state.copyAs(newStateMap);
     }
   }
 
-  TaskList<VYearlyTask> getCurrentStateAt(int year)=>state[year].data;
+  TaskListViewState<VMonthlyTask> getCurrentStateAt(Month month) => state[month].data;
 }
 
 /// printメソッド [月タスクVM]

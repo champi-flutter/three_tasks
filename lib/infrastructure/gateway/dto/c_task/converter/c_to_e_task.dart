@@ -57,5 +57,7 @@ class CToETask {
       review: yearlyTask.review,
     );
   }
+
+  CToETask._();
 }
 

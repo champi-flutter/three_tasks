@@ -1,10 +1,10 @@
 import 'package:custom_core_types/custom_core_types.dart';
 import 'package:flutter/foundation.dart';
 import 'package:riverpod_wrapper/riverpod_wrapper.dart';
-import 'package:three_tasks/data_foundation/task_base/task_list.dart';
 import 'package:three_tasks/di/use_case_providers/use_case_providers.dart';
-import 'package:three_tasks/presentation/presenter/daily_tasks_presenter_impl.dart';
+import 'package:three_tasks/presentation/view_state/v_task/task_list_view_state.dart';
 import 'package:three_tasks/presentation/view_state/v_task/v_task.dart';
+import 'package:three_tasks/presentation/view_state_updater/tasks_view_state_updater/tasks_view_state_updater.dart';
 import 'package:three_tasks/use_case/input_boundary/notify_access/notify_tasks_access_use_case.dart';
 import 'package:three_tasks/use_case/input_boundary/watch_tasks/watch_daily_tasks_use_case.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -13,11 +13,10 @@ import 'package:three_tasks/use_case/input_data/task_input_data/notify_tasks_acc
 part 'daily_tasks_view_state_notifier.g.dart';
 
 @riverpod
-class DailyTasksViewStateNotifier extends _$DailyTasksViewStateNotifier
-    with DailyTasksPresenterImpl {
+class DailyTasksViewStateNotifier extends _$DailyTasksViewStateNotifier implements DailyTasksViewStateUpdater{
   // todo 初期化
   @override
-  LazyMapViewState<Date, TaskList<VDailyTask>> build() {
+  LazyMapViewState<Date, TaskListViewState<VDailyTask>> build() {
     // リスト要素数 0 （データ未受信）時の仮データ（ID: -1 ）
     // ハンドラ（`_handleDayTasksUpdating`）が1回起動して初めて実際のデータが表示される
     return LazyMapViewState(
@@ -28,9 +27,8 @@ class DailyTasksViewStateNotifier extends _$DailyTasksViewStateNotifier
   }
 
   /// リスト要素数 0 （データ未受信）時の仮データ（ID: -1 ）
-  TaskList<VDailyTask> _placeholder(Date targetDate) => TaskList<VDailyTask>(
-        VDailyTask.placeholder(date: targetDate),
-        VDailyTask.placeholder(date: targetDate),
+  TaskListViewState<VDailyTask> _placeholder(Date targetDate) =>
+      TaskListViewState<VDailyTask>.placeholder(
         VDailyTask.placeholder(date: targetDate),
       );
 
@@ -61,14 +59,15 @@ class DailyTasksViewStateNotifier extends _$DailyTasksViewStateNotifier
   ///
   /// キャッシュは追加されるたびに、LFU 方式で evict される。
   @override
-  void update(Map<Date, TaskList<VDailyTask>> newData) {
-    final Map<Date, LazyViewState<TaskList<VDailyTask>>> newStateMap = {};
+  void update(Map<Date, TaskListViewStateSnapshot<VDailyTask>> newData) {
+    final Map<Date, LazyViewState<TaskListViewState<VDailyTask>>> newStateMap =
+        {};
     // リビルドを行うトリガー
     bool isChanged = false;
     // 各エントリ（日付とタスクリスト）
     for (final newEntry in newData.entries) {
       final Date targetDate = newEntry.key;
-      final TaskList<VDailyTask> newTaskList = newEntry.value;
+      final TaskListViewState<VDailyTask> newTaskList = newEntry.value.data;
       // 中身が違うのを確認したら、リビルドトリガーをオンにする
       if (!newTaskList.isUnorderedEqualTo(state[targetDate])) {
         isChanged = true;
@@ -81,7 +80,8 @@ class DailyTasksViewStateNotifier extends _$DailyTasksViewStateNotifier
     }
   }
 
-  TaskList<VDailyTask> getCurrentStateAt(Date date) => state[date].data;
+  TaskListViewState<VDailyTask> getCurrentStateAt(Date date) =>
+      state[date].data;
 }
 
 /// printメソッド [当日のタスクVM]

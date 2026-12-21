@@ -18,6 +18,7 @@ import 'package:three_tasks/infrastructure/gateway/dto/q_task/q_task.dart';
 import 'package:three_tasks/infrastructure/drivers/db/table/setting_tables.dart';
 import 'package:three_tasks/infrastructure/drivers/db/table/task_tables.dart';
 import 'package:three_tasks/infrastructure/drivers/db/table/label_tables.dart';
+import 'package:three_tasks/infrastructure/gateway/dto/q_task/q_task_list.dart';
 
 part 'database.g.dart';
 
@@ -56,7 +57,7 @@ class MyDatabase extends _$MyDatabase implements DataSource {
   ///
   /// 要求された日付に該当するデータを返す。
   @override
-  Future<Result<List<QDailyTask>, Exception>> getDailyTasksByDate({
+  Future<Result<QueryTaskList<QDailyTask>, Exception>> getDailyTasksByDate({
     required int targetDateInt,
   })
   // 折りたたみ用
@@ -77,7 +78,7 @@ class MyDatabase extends _$MyDatabase implements DataSource {
   ///
   /// 要求された日付（[targetDate]）に該当するデータを返す。
   @override
-  Future<Result<List<QWeeklyTask>, Exception>> getWeeklyTasksByDate({
+  Future<Result<QueryTaskList<QWeeklyTask>, Exception>> getWeeklyTasksByDate({
     required Date targetDate,
     required List<int> exclusionDiffs,
   })
@@ -124,7 +125,7 @@ class MyDatabase extends _$MyDatabase implements DataSource {
   ///
   /// **【注意】** このデータは空の場合もある。
   @override
-  Future<Result<List<QMonthlyTask>, Exception>> getMonthlyTasks({
+  Future<Result<QueryTaskList<QMonthlyTask>, Exception>> getMonthlyTasks({
     required int targetMonthInt,
   })
   // 折りたたみ用
@@ -147,7 +148,7 @@ class MyDatabase extends _$MyDatabase implements DataSource {
   ///
   /// **【注意】** このデータは空の場合もある。
   @override
-  Future<Result<List<QYearlyTask>, Exception>> getYearlyTasks({
+  Future<Result<QueryTaskList<QYearlyTask>, Exception>> getYearlyTasks({
     required int targetYear,
   })
   // 折りたたみ用
@@ -180,7 +181,7 @@ class MyDatabase extends _$MyDatabase implements DataSource {
   ///
   /// 複数の日付を指定可能。
   @override
-  Future<Result<TaskList<QDailyTask>, Exception>> createDailyTaskRecord({
+  Future<Result<QueryTaskList<QDailyTask>, Exception>> createDailyTaskRecord({
     required int targetDateInt,
   })
   // 折りたたみ用
@@ -199,8 +200,7 @@ class MyDatabase extends _$MyDatabase implements DataSource {
           qTaskList.add(TableToQTask.toQDailyTask(rawData));
         }
       });
-      final TaskList<QDailyTask> returning =
-          TaskList<QDailyTask>.fromIterable(qTaskList);
+      final QueryTaskList<QDailyTask> returning = qTaskList.toQueryTaskList();
       // Fetch 用の DTO に変換して返す
       return Success(returning);
     } catch (e, st) {
@@ -242,7 +242,7 @@ class MyDatabase extends _$MyDatabase implements DataSource {
 
   /// 月単位タスクの新しい枠を作成するメソッド
   @override
-  Future<Result<TaskList<QMonthlyTask>, Exception>> createMonthlyTaskRecord({
+  Future<Result<QueryTaskList<QMonthlyTask>, Exception>> createMonthlyTaskRecord({
     required int targetMonthInt,
   })
   // 折りたたみ用
@@ -261,8 +261,7 @@ class MyDatabase extends _$MyDatabase implements DataSource {
           qTaskList.add(TableToQTask.toQMonthlyTask(rawData));
         }
       });
-      final TaskList<QMonthlyTask> returning =
-          TaskList<QMonthlyTask>.fromIterable(qTaskList);
+      final QueryTaskList<QMonthlyTask> returning = qTaskList.toQueryTaskList();
       // Fetch 用の DTO に変換して返す
       return Success(returning);
     } catch (e, st) {
@@ -273,7 +272,7 @@ class MyDatabase extends _$MyDatabase implements DataSource {
 
   /// 年単位タスクの新しい枠を作成するメソッド
   @override
-  Future<Result<TaskList<QYearlyTask>, Exception>> createYearlyTaskRecord({
+  Future<Result<QueryTaskList<QYearlyTask>, Exception>> createYearlyTaskRecord({
     required int targetYear,
   })
   // 折りたたみ用
@@ -292,8 +291,7 @@ class MyDatabase extends _$MyDatabase implements DataSource {
           qTaskList.add(TableToQTask.toQYearlyTask(rawData));
         }
       });
-      final TaskList<QYearlyTask> returning =
-          TaskList<QYearlyTask>.fromIterable(qTaskList);
+      final QueryTaskList<QYearlyTask> returning = qTaskList.toQueryTaskList();
       // Fetch 用の DTO に変換して返す
       return Success(returning);
     } catch (e, st) {
@@ -305,20 +303,58 @@ class MyDatabase extends _$MyDatabase implements DataSource {
   /// タスク情報変更保存メソッドを実装
   @override
   Future<Result<void, Exception>> saveTaskChanges({
-    required List<QTask> newTaskList,
+    required QTask newTask,
+  })
+  // 折りたたみ用
+  async {
+    try {
+      switch (newTask) {
+      // region switch
+        case QDailyTask():
+        // 変更後情報をテーブルのレコードの型に変換する
+          final newRecord = QToTableTask.toDayTaskRecord(newTask);
+          // 変更後のレコードを保存する
+          await managers.dayTasks.replace(newRecord);
+        case QWeeklyTask():
+        // 変更後情報をテーブルのレコードの型に変換する
+          final newRecord = QToTableTask.toWeeklyTaskRecord(newTask);
+          // 変更後のレコードを保存する
+          await managers.weeklyTasks.replace(newRecord);
+        case QMonthlyTask():
+        // 変更後情報をテーブルのレコードの型に変換する
+          final newRecord = QToTableTask.toMonthlyTaskRecord(newTask);
+          // 変更後のレコードを保存する
+          await managers.monthlyTasks.replace(newRecord);
+        case QYearlyTask():
+        // 変更後情報をテーブルのレコードの型に変換する
+          final newRecord = QToTableTask.toYearlyTaskRecord(newTask);
+          // 変更後のレコードを保存する
+          await managers.yearlyTasks.replace(newRecord);
+      // endregion
+      }
+      return Success(null);
+    } catch (e, st) {
+      return Failure(Exception("$e\n$st"), methodName: "saveTaskChanges");
+    }
+  }
+
+  /// 複数タスク情報変更保存メソッドを実装
+  @override
+  Future<Result<void, Exception>> saveTaskListChanges({
+    required QueryTaskListSnapshot newTaskList,
   })
   // 折りたたみ用
   async {
     try {
       await transaction(() async {
         /// task ごとに情報を保存
-        for (QTask task in newTaskList) {
-          await _saveTask(newQTask: task);
+        for (final taskEntry in newTaskList.data) {
+          await saveTaskChanges(newTask: taskEntry.value);
         }
       });
       return Success(null);
     } catch (e, st) {
-      return Failure(Exception("$e\n$st"), methodName: "saveTaskChanges");
+      return Failure(Exception("$e\n$st"), methodName: "saveTaskListChanges");
     }
   }
 
@@ -330,28 +366,6 @@ class MyDatabase extends _$MyDatabase implements DataSource {
   /// 元の値のままにする。
   Future<void> _saveTask({required QTask newQTask}) async {
     try {
-      switch (newQTask) {
-        case QDailyTask():
-          // 変更後情報をテーブルのレコードの型に変換する
-          final newRecord = QToTableTask.toDayTaskRecord(newQTask);
-          // 変更後のレコードを保存する
-          await managers.dayTasks.replace(newRecord);
-        case QWeeklyTask():
-          // 変更後情報をテーブルのレコードの型に変換する
-          final newRecord = QToTableTask.toWeeklyTaskRecord(newQTask);
-          // 変更後のレコードを保存する
-          await managers.weeklyTasks.replace(newRecord);
-        case QMonthlyTask():
-          // 変更後情報をテーブルのレコードの型に変換する
-          final newRecord = QToTableTask.toMonthlyTaskRecord(newQTask);
-          // 変更後のレコードを保存する
-          await managers.monthlyTasks.replace(newRecord);
-        case QYearlyTask():
-          // 変更後情報をテーブルのレコードの型に変換する
-          final newRecord = QToTableTask.toYearlyTaskRecord(newQTask);
-          // 変更後のレコードを保存する
-          await managers.yearlyTasks.replace(newRecord);
-      }
     } catch (_) {
       rethrow;
     }

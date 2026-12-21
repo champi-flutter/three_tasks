@@ -5,6 +5,7 @@ import 'package:three_tasks/infrastructure/drivers/cache_handler/base/tasks_cach
 import 'package:three_tasks/infrastructure/gateway/driver_interface/cache_handler_interface/yearly_tasks_cache_handler.dart';
 import 'package:three_tasks/infrastructure/gateway/dto/c_task/c_task.dart';
 import 'package:three_tasks/infrastructure/gateway/dto/c_task/converter/c_to_e_task.dart';
+import 'package:three_tasks/use_case/stream_data/s_task/stream_task_list.dart';
 import 'package:three_tasks/use_case/stream_handler_interface/yearly_tasks_stream_handler.dart';
 
 /// 年単位タスクのキャッシュハンドラを実装するクラス
@@ -25,14 +26,16 @@ class YearlyTasksCacheHandlerImpl
   ///  - 渡されたデータを [YearlyTasksStreamHandler] に流す
   @override
   Future<void> output(Map<int, List<CYearlyTask>> dataMap) async {
-    // TaskList<EYearlyTask> の Map に変換する
-    final Map<int, TaskList<EYearlyTask>> streamMap = dataMap.map(
-          (key, List<CYearlyTask> data) => MapEntry(
-        key,
-        data
-            .map((cTask) => CToETask.toEYearlyTask(cTask))
-            .toListAs<TaskList<EYearlyTask>>(TaskList.fromIterable),
-      ),
+    // StreamTaskList<EYearlyTask> の Map に変換する
+    final Map<int, StreamTaskList<EYearlyTask>> streamMap = dataMap.map(
+          (key, List<CYearlyTask> data) {
+            final streamTaskListTemp =
+            data.map(CToETask.toEYearlyTask).toList(growable: false);
+            return MapEntry(
+              key,
+              streamTaskListTemp.toStreamTaskList(),
+            );
+          },
     );
     // キャッシュをストリームに流す
     _streamHandler.add(streamMap);

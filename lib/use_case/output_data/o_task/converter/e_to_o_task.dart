@@ -2,7 +2,7 @@ import 'package:three_tasks/domain/entity/e_task/e_task.dart';
 import 'package:three_tasks/use_case/output_data/o_task/o_task.dart';
 
 /// タスクの OutputData への変換器
-class TaskOutputConverter {
+class EToOTask {
   static OTask toOTask(ETask eTask) => switch (eTask) {
         // region
         EDailyTask() => toODailyTask(eTask),
@@ -61,5 +61,5 @@ class TaskOutputConverter {
         isFetched: yearlyTask.isFetched,
       );
 
-  TaskOutputConverter._();
+  EToOTask._();
 }

@@ -1,15 +1,22 @@
 import 'package:custom_core_types/custom_core_types.dart';
 import 'package:riverpod_wrapper/riverpod_wrapper.dart';
 import 'package:three_tasks/data_foundation/task_base/task_list.dart';
+import 'package:three_tasks/data_foundation/value_object/task_recurrence.dart';
 import 'package:three_tasks/domain/entity/e_task/e_task.dart';
+import 'package:three_tasks/domain/entity/e_task/e_task_list.dart';
 import 'package:three_tasks/use_case/input_boundary/save_task_changes/draft/draft_task_changes_use_case.dart';
 import 'package:three_tasks/use_case/input_data/i_task/converter/i_to_e_task.dart';
 import 'package:three_tasks/use_case/input_data/i_task/i_task.dart';
+import 'package:three_tasks/use_case/input_data/i_task/input_task_list.dart';
+import 'package:three_tasks/use_case/input_data/task_input_data/converter/task_input_converter.dart';
 import 'package:three_tasks/use_case/input_data/task_input_data/task_input_data.dart';
 import 'package:three_tasks/use_case/output_boundary/daily_tasks_presenter.dart';
 import 'package:three_tasks/use_case/output_boundary/monthly_tasks_presenter.dart';
 import 'package:three_tasks/use_case/output_boundary/weekly_tasks_presenter.dart';
 import 'package:three_tasks/use_case/output_boundary/yearly_tasks_presenter.dart';
+import 'package:three_tasks/use_case/output_data/o_task/o_task.dart';
+import 'package:three_tasks/use_case/output_data/o_task/output_task_list.dart';
+import 'package:three_tasks/use_case/output_data/tasks_output_data/tasks_output_data.dart';
 
 /// タスク情報の変更を下書きとして保有する処理フローを実装するクラス
 class DraftTaskChangesInteractor
@@ -60,12 +67,11 @@ class DraftTaskChangesInteractor
       _loadingService.loadAsync<Result<void, Exception>>(
         () async {
           try {
-            // InputData をエンティティに変換する
-            final TaskList<ETask> draft = draftInputData.toOriginal()
-                .mapValues<ETask>(IToETask.toETask)
-                .toListAs(TaskList<ETask>.fromIterable);
-            // データの反映を Presenter に依頼する
-            await _publishTasks(draft);
+            final ETaskList<ETask> draft = _adaptInputDataToEntity(
+              draftInputData,
+            );
+            // データを出力する
+            await _outputTasks(draft.pass());
             return Success(null);
           } catch (e, st) {
             final errorMsg = "$e\n$st";
@@ -75,57 +81,142 @@ class DraftTaskChangesInteractor
         },
       );
 
-  /// データを反映させるプライベートメソッド
-  Future<void> _publishTasks(TaskList<ETask> newDraft) async {
-    // Map<K, List<ETask>> の形で集計する
-    final Map<Date, List<EDailyTask>> tallyDailyTasksMap = {};
-    final Map<UniqueWeek, List<EWeeklyTask>> tallyWeeklyTasksMap = {};
-    final Map<Month, List<EMonthlyTask>> tallyMonthlyTasksMap = {};
-    final Map<int, List<EYearlyTask>> tallyYearlyTasksMap = {};
-    // eTask の網羅性チェック
-    for (final eTaskEntry in newDraft) {
-      final ETask eTask = eTaskEntry.value;
-      switch (eTask) {
-        case EDailyTask(date: final Date key):
-          tallyDailyTasksMap.addNullable(key: key, value: eTask);
-        case EWeeklyTask(week: final UniqueWeek key):
-          tallyWeeklyTasksMap.addNullable(key: key, value: eTask);
-        case EMonthlyTask(month: final Month key):
-          tallyMonthlyTasksMap.addNullable(key: key, value: eTask);
-        case EYearlyTask(year: final int key):
-          tallyYearlyTasksMap.addNullable(key: key, value: eTask);
-      }
-    }
-    // 集計したデータを Presenter に渡す形に（ List から TaskList に）変換する
-    final Map<Date, TaskList<EDailyTask>> eDailyTasksMap =
-        tallyDailyTasksMap.map(
-      (key, tasks) => MapEntry(key, TaskList<EDailyTask>.fromIterable(tasks)),
-    );
-    final Map<UniqueWeek, WeeklyTaskList<EWeeklyTask>> eWeeklyTasksMap =
-        tallyWeeklyTasksMap.map(
-      (key, tasks) => MapEntry(key, WeeklyTaskList.fromIterable(tasks)),
-    );
-    final Map<Month, TaskList<EMonthlyTask>> eMonthlyTasksMap =
-        tallyMonthlyTasksMap.map(
-      (key, tasks) => MapEntry(key, TaskList<EMonthlyTask>.fromIterable(tasks)),
-    );
-    final Map<int, TaskList<EYearlyTask>> eYearlyTasksMap =
-        tallyYearlyTasksMap.map(
-      (key, tasks) => MapEntry(key, TaskList<EYearlyTask>.fromIterable(tasks)),
+  ETaskList<ETask> _adaptInputDataToEntity(
+    TaskInputData draftInputData,
+  )
+  // 折りたたみ用
+  {
+    // InputData に含まれるタスクリスト
+    final InputTaskList inputTaskList = draftInputData.current.data;
+    // ListEntry の index と value の組み合わせを一時保存するための Map
+    final ETaskListTempMap<ETask> draftTemp = buildETaskListTempMap(
+      inputTaskList.rec,
     );
 
-    // 流れてきたデータの単位に対応した Presenter を呼び出す
-    if (eDailyTasksMap.isNotEmpty) {
-      await _dailyTasksPresenter.present(eDailyTasksMap);
+    // InputData をエンティティに変換する
+    for (final currentITaskEntry in inputTaskList) {
+      final int targetIndex = currentITaskEntry.index;
+      // エンティティのタスクに変換する
+      ETask eTask = IToETask.toETask(currentITaskEntry.value);
+      // 変更対象のタスクの値を更新する
+      final int? targetPosition = draftInputData.position?.value;
+      if (targetIndex == targetPosition) {
+        eTask.updateByInputData(draftInputData);
+      }
+      draftTemp[targetIndex] = eTask;
     }
-    if (eWeeklyTasksMap.isNotEmpty) {
-      await _weeklyTasksPresenter.handleWeeklyTasksUpdating(eWeeklyTasksMap);
-    }
-    if (eMonthlyTasksMap.isNotEmpty) {
-      await _monthlyTasksPresenter.handleMonthlyTasksUpdating(eMonthlyTasksMap);
-    }
-    if (eYearlyTasksMap.isNotEmpty) {
-      await _yearlyTasksPresenter.handleYearlyTasksUpdating(eYearlyTasksMap);
+    return draftTemp.toETaskList();
+  }
+
+  /// データを出力するプライベートメソッド
+  Future<void> _outputTasks(ETaskListSnapshot<ETask> newDraft) async {
+    switch (newDraft.data) {
+      case ETaskList<EDailyTask> dailyDraft:
+        // region
+        // 日毎の OutputTaskList の Map
+        final Map<Date, OutputTaskList<ODailyTask>> outputTaskListMap = {};
+        // エンティティを OutputData に変換する
+        final outputTaskList = dailyDraft.toOutputTaskList();
+        // 対象 Date に ↑ の参照を当てはめる
+        outputTaskListMap[dailyDraft.headTask.date] = outputTaskList;
+        // Presenter に OutputData を渡す
+        await _dailyTasksPresenter.present(
+          DailyTaskOutputData(
+            outputTaskListMap,
+          ),
+        );
+        // endregion
+      case ETaskList<EWeeklyTask> weeklyDraft:
+        // region
+        // 週毎の OutputTaskList の Map
+        final Map<UniqueWeek, OutputTaskList<OWeeklyTask>> outputTaskListMap = {};
+        // エンティティを OutputData に変換する
+        final outputTaskList = weeklyDraft.toOutputTaskList();
+        // 対象 UniqueWeek に ↑ の参照を当てはめる
+        outputTaskListMap[weeklyDraft.headTask.week] = outputTaskList;
+        // Presenter に OutputData を渡す
+        await _weeklyTasksPresenter.present(
+          WeeklyTaskOutputData(
+            outputTaskListMap,
+          ),
+        );
+        // endregion
+      case ETaskList<EMonthlyTask> monthlyDraft:
+        // region
+        // 月毎の OutputTaskList の Map
+        final Map<Month, OutputTaskList<OMonthlyTask>> outputTaskListMap = {};
+        // エンティティを OutputData に変換する
+        final outputTaskList = monthlyDraft.toOutputTaskList();
+        // 対象 Month に ↑ の参照を当てはめる
+        outputTaskListMap[monthlyDraft.headTask.month] = outputTaskList;
+        // Presenter に OutputData を渡す
+        await _monthlyTasksPresenter.present(
+          MonthlyTaskOutputData(
+            outputTaskListMap,
+          ),
+        );
+        // endregion
+      case ETaskList<EYearlyTask> yearlyDraft:
+        // region
+        // 年毎の OutputTaskList の Map
+        final Map<int, OutputTaskList<OYearlyTask>> outputTaskListMap = {};
+        // エンティティを OutputData に変換する
+        final outputTaskList = yearlyDraft.toOutputTaskList();
+        // 対象 int （年） に ↑ の参照を当てはめる
+        outputTaskListMap[yearlyDraft.headTask.year] = outputTaskList;
+        // Presenter に OutputData を渡す
+        await _yearlyTasksPresenter.present(
+          YearlyTaskOutputData(
+            outputTaskListMap,
+          ),
+        );
+        // endregion
     }
   }
+
+// ETaskList<ETask> _adaptInputData(TaskInputData draftInputData) {
+//   // このメソッドの中だけで呼ぶローカル関数
+//   ETaskList<ETaskType> _adaptInputDataToEntity<ETaskType extends ETask>(
+//     TaskInputData draftInputData,
+//     ETaskList<ETaskType> Function(ETaskListTempMap<ETaskType>) constructor,
+//   )
+//   // 折りたたみ用
+//   {
+//     // ListEntry の index と value の組み合わせを一時保存するための Map
+//     final ETaskListTempMap<ETaskType> draftTemp = ETaskListTempMap();
+//
+//     // InputData をエンティティに変換する
+//     for (final currentITaskEntry in draftInputData.current.data) {
+//       final int targetIndex = currentITaskEntry.index;
+//       // エンティティのタスクに変換する
+//       ETaskType eTask =
+//           IToETask.toETask(currentITaskEntry.value) as ETaskType;
+//       // 変更対象のタスクの値を更新する
+//       if (targetIndex == draftInputData.position) {
+//         eTask.updateByInputData(draftInputData);
+//       }
+//       draftTemp[targetIndex] = eTask;
+//     }
+//     return buildETaskListFromTempMap(draftTemp);
+//   }
+//
+//   return switch (draftInputData.current.data.rec) {
+//     TaskRec.day => _adaptInputDataToEntity<EDailyTask>(
+//         draftInputData,
+//         EDailyTaskList.fromTempMap,
+//       ),
+//     TaskRec.week => _adaptInputDataToEntity<EWeeklyTask>(draftInputData),
+//     TaskRec.month => _adaptInputDataToEntity<EMonthlyTask>(draftInputData),
+//     TaskRec.year => _adaptInputDataToEntity<EYearlyTask>(draftInputData),
+//   };
+// }
+}
+
+bool _genTest(List<int> a, List<int> b) {
+  bool isValid = false;
+  int sumA = a.fold<int>(0, (acc, value) => acc + value);
+  int sumB = b.fold<int>(0, (acc, value) => acc + value);
+  final sum = sumA * sumB;
+  isValid = sum % 2 == 0;
+  return isValid;
 }

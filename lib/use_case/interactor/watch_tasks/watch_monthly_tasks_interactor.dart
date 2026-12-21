@@ -2,9 +2,15 @@ import 'package:custom_core_types/custom_core_types.dart';
 import 'package:riverpod_wrapper/riverpod_wrapper.dart';
 import 'package:three_tasks/data_foundation/task_base/task_list.dart';
 import 'package:three_tasks/domain/entity/e_task/e_task.dart';
+import 'package:three_tasks/domain/entity/e_task/e_task_list.dart';
 import 'package:three_tasks/use_case/input_boundary/watch_tasks/watch_monthly_tasks_use_case.dart';
 import 'package:three_tasks/use_case/output_boundary/monthly_tasks_presenter.dart';
+import 'package:three_tasks/use_case/output_data/o_task/converter/e_to_o_task.dart';
+import 'package:three_tasks/use_case/output_data/o_task/o_task.dart';
+import 'package:three_tasks/use_case/output_data/o_task/output_task_list.dart';
+import 'package:three_tasks/use_case/output_data/tasks_output_data/tasks_output_data.dart';
 import 'package:three_tasks/use_case/repository_interface/data_repository.dart';
+import 'package:three_tasks/use_case/stream_data/s_task/stream_task_list.dart';
 import 'package:three_tasks/use_case/stream_handler_interface/monthly_tasks_stream_handler.dart';
 
 /// 月単位タスクの監視フローを実装するクラス
@@ -122,21 +128,63 @@ class WatchMonthlyTasksInteractor
   ///   1. データの型を変換する
   ///   2. 変換後のデータを反映させる
   ///
-  Future<void> _onData(Map<Month, TaskList<EMonthlyTask>> newDataMap) =>
+  Future<void> _onData(Map<Month, StreamTaskList<EMonthlyTask>> newDataMap) =>
       _loadingService.loadAsync(() async {
         try {
+          // 各データ
+          final Map<Month, OutputTaskList<OMonthlyTask>> outputTaskListMap =
+          newDataMap.map(
+                (month, streamTaskList) {
+              // ストリームデータ → OutputData の変換をプライベートメソッドで実行する
+              final OutputTaskList<OMonthlyTask> outputTaskList =
+              _convertStreamDataToOTaskList(streamTaskList.pass());
+              return MapEntry(
+                month,
+                outputTaskList,
+              );
+            },
+          );
           // 変換後のデータを反映させる
-          await _publishMonthlyTasks(newDataMap);
+          await _publishMonthlyTasks(outputTaskListMap);
         } catch (e) {
           notifyError(content: "$e", specifiesLayer: true);
         }
       });
 
+  /// ストリームのタスクリストを、OutputData の [TaskList] に変換する
+  /// プライベートメソッド
+  OutputTaskList<OMonthlyTask> _convertStreamDataToOTaskList(
+      StreamTaskListSnapshot<EMonthlyTask> streamTaskList,
+      )
+  // 折りたたみ用
+  {
+    // ストリームデータ → エンティティの変換をプライベートメソッドで実行する
+    final ETaskList<EMonthlyTask> eTaskList = _convertStreamDataToEntity(
+      streamTaskList,
+    );
+    return eTaskList.toOutputTaskList();
+  }
+
+  /// ETaskList のロジックを使ってタスクの配置を調整する
+  ETaskList<EMonthlyTask> _convertStreamDataToEntity(
+      StreamTaskListSnapshot<EMonthlyTask> streamTaskList,
+      )
+  // 折りたたみ用
+  {
+    final List<EMonthlyTask> taskListTemp = streamTaskList.data.toValueList(
+      growable: false,
+    );
+    // エンティティに変換する（配置などのドメインルールはここで適用される）
+    return taskListTemp.toETaskList();
+  }
+
   /// データを反映させるプライベートメソッド
   Future<void> _publishMonthlyTasks(
-    Map<Month, TaskList<EMonthlyTask>> newDataMap,
-  ) =>
-      _monthlyTasksPresenter.handleMonthlyTasksUpdating(newDataMap);
+      Map<Month, OutputTaskList<OMonthlyTask>> newDataMap,
+      ) async =>
+      await _monthlyTasksPresenter.present(
+        MonthlyTaskOutputData(newDataMap),
+      );
 
   /// todo このクラスの dispose
   @override

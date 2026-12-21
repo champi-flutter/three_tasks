@@ -15,6 +15,6 @@ abstract class SaveTaskChangesUseCase {
   /// [newTitle]、[newChecked]、[newLabelId] のいずれかと、
   /// 変更を受けるタスク（[targetVTask]）を指定する。
   Future<void> execute({
-    required TaskInputData taskListInputData,
+    required TaskInputData taskInputData,
   });
 }

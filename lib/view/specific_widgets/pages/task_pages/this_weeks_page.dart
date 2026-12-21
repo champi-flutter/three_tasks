@@ -9,7 +9,7 @@ import 'package:three_tasks/data_foundation/task_base/task_list.dart';
 import 'package:three_tasks/data_foundation/value_object/task_recurrence.dart';
 import 'package:three_tasks/presentation/view_state/v_task/v_task.dart';
 import 'package:three_tasks/presentation/view_state_handler/setting_state_handler/page_settings_state_handler/page_settings_state_handler.dart';
-import 'package:three_tasks/presentation/view_state_handler/weekly_tasks_state_handler/weekly_tasks_view_state_notifier.dart';
+import 'package:three_tasks/presentation/view_state_notifier/weekly_tasks_state_handler/weekly_tasks_view_state_notifier.dart';
 import 'package:three_tasks/view/specific_widgets/pages/screens/history_screen.dart';
 import 'package:three_tasks/view/specific_widgets/buttons/bottom_button.dart';
 import 'package:three_tasks/view/specific_widgets/buttons/draft_saving_button.dart';

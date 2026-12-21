@@ -58,5 +58,7 @@ class IToETask {
       review: yearlyTask.review,
     );
   }
+
+  IToETask._();
 }
 

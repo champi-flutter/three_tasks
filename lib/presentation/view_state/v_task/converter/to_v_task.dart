@@ -33,7 +33,7 @@ class OToVTask {
         willRemainPlaceholder2: weeklyTask.willRemainPlaceholder2,
       );
 
-  static VMonthlyTask toVMonthlyTask(EMonthlyTask monthlyTask) => VMonthlyTask(
+  static VMonthlyTask toVMonthlyTask(OMonthlyTask monthlyTask) => VMonthlyTask(
         id: monthlyTask.id,
         title: monthlyTask.title,
         isChecked: monthlyTask.isChecked,
@@ -43,7 +43,7 @@ class OToVTask {
         isFetched: monthlyTask.isFetched,
       );
 
-  static VYearlyTask toVYearlyTask(EYearlyTask yearlyTask) => VYearlyTask(
+  static VYearlyTask toVYearlyTask(OYearlyTask yearlyTask) => VYearlyTask(
         id: yearlyTask.id,
         title: yearlyTask.title,
         isChecked: yearlyTask.isChecked,
@@ -52,5 +52,7 @@ class OToVTask {
         year: yearlyTask.year,
         isFetched: yearlyTask.isFetched,
       );
+
+  OToVTask._();
 }
 

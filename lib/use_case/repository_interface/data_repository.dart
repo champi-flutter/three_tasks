@@ -5,6 +5,7 @@ import 'package:three_tasks/domain/entity/e_label/e_label.dart';
 import 'package:three_tasks/domain/entity/e_setting/e_page_setting.dart';
 import 'package:three_tasks/domain/entity/e_task/e_task.dart';
 import 'package:three_tasks/data_foundation/value_object/task_recurrence.dart';
+import 'package:three_tasks/domain/entity/e_task/e_task_list.dart';
 
 /// データ層へのアクセスポート
 abstract class DataRepository {
@@ -45,7 +46,7 @@ abstract class DataRepository {
 
   /// タスク情報変更保存メソッド
   Future<Result<void, Exception>> saveTaskChanges({
-    required TaskList<ETask> updatingETaskList,
+    required ETaskListSnapshot updatingETaskList,
   });
 
   /// 週タスク固有の情報変更保存メソッド

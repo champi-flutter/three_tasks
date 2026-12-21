@@ -1,7 +1,7 @@
 import 'package:custom_core_types/custom_core_types.dart';
 import 'package:riverpod_wrapper/riverpod_wrapper.dart';
 import 'package:three_tasks/data_foundation/task_base/task_list.dart';
-import 'package:three_tasks/domain/entity/e_task/e_task.dart';
+import 'package:three_tasks/use_case/stream_data/s_task/s_task.dart';
 import 'package:three_tasks/use_case/stream_handler_interface/yearly_tasks_stream_handler.dart';
 
 /// 年単位タスクのストリームハンドラの具象クラス
@@ -10,7 +10,7 @@ import 'package:three_tasks/use_case/stream_handler_interface/yearly_tasks_strea
 ///  完了するまでローディングする。
 class YearlyTasksStreamHandlerImpl
     extends SingleStreamHandlerImplementationWithInitialLoading<
-        Map<int, TaskList<EYearlyTask>>> implements YearlyTasksStreamHandler {
+        Map<int, TaskList<SYearlyTask>>> implements YearlyTasksStreamHandler {
   YearlyTasksStreamHandlerImpl({required LoadingService loadingService})
       : loadingService = loadingService;
 

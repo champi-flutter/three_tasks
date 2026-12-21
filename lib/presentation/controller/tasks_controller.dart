@@ -2,7 +2,10 @@ import 'package:custom_core_types/custom_core_types.dart';
 import 'package:riverpod_wrapper/riverpod_wrapper.dart';
 import 'package:three_tasks/data_foundation/task_base/task_list.dart';
 import 'package:three_tasks/data_foundation/value_object/task_recurrence.dart';
-import 'package:three_tasks/presentation/controller/dto/converter/task_input_converter.dart';
+import 'package:three_tasks/presentation/controller/dto/converter/v_to_i_task.dart';
+import 'package:three_tasks/presentation/view_state/v_task/task_list_view_state.dart';
+import 'package:three_tasks/use_case/input_data/i_task/input_task_list.dart';
+import 'package:three_tasks/use_case/input_data/task_input_data/converter/task_input_converter.dart';
 import 'package:three_tasks/presentation/controller/dto/task_control_parameter/task_control_parameter.dart';
 import 'package:three_tasks/presentation/view_state/v_task/v_task.dart';
 import 'package:three_tasks/use_case/input_boundary/save_task_changes/draft/discard_draft_use_case.dart';
@@ -43,9 +46,11 @@ class TasksController {
   /// タスク操作時のコールバック
   Future<void> controlTask({
     required bool willAutoSave,
-    required TaskList<VTask> taskState,
+    required TaskList<VTask> currentState,
     required int position,
-    required TaskControlParameter parameter,
+    String? newTitle,
+    bool? newChecked,
+    int? newLabelId,
   })
       // 折りたたみ用
       =>
@@ -62,149 +67,63 @@ class TasksController {
             );
 
   /// [TaskList] 中の指定 [position] のタスクの変更を保存する
-  Future<void> _saveAt(
-    int position, {
-    required TaskList<VTask> state,
-    required TaskControlParameter parameter,
+  Future<void> _saveAt({
+    required int position,
+    required TaskListViewStateSnapshot currentState,
+    String? newTitle,
+    bool? newChecked,
+    int? newLabelId,
   })
   // 折りたたみ用
   async {
     // 編集未保存フラグをおろす
     _editController.notifySaved();
 
-    // あとで TaskList<ITask> に当てはめるリスト
-    final List<ITask> tempTaskList = [];
-    // あとで WeeklyTaskList<IWeeklyTask> に当てはめるリスト
-    final Map<UniqueWeek, List<IWeeklyTask>> tempWeeklyTaskListMap = {};
+    final InputTaskList currentITaskList = switch (currentState.data) {
+      TaskListViewState<VDailyTask> daily => daily.toInputTaskList(),
+      TaskListViewState<VWeeklyTask> weekly => weekly.toInputTaskList(),
+      TaskListViewState<VMonthlyTask> monthly => monthly.toInputTaskList(),
+      TaskListViewState<VYearlyTask> yearly => yearly.toInputTaskList(),
+      _ => throw StateError("[TasksController._saveAt] View State の型が不正です"),
+    };
 
-    // 渡された情報を tempTaskList （または tempWeeklyTaskList ）に当てはめるプロセス
-    for (final ListEntry<VTask> vTaskEntry in state) {
-      final VTask vTask = vTaskEntry.value;
-
-      // 週タスクの場合
-      if (vTask is VWeeklyTask) {
-        final IWeeklyTask iTask;
-        // 変更対象
-        if(vTaskEntry.index == position){
-          if (parameter is WeeklyTaskControlParameter) {
-            iTask = TaskInputConverter.toWeeklyTaskSaveInputData(
-              vTask: vTask,
-              // 対象インデックスのタスクなら引数のパラメータを、
-              // そうでない場合は空のパラメータをあたはめる
-              parameter: (vTaskEntry.index == position)
-                  ? parameter
-                  : WeeklyTaskControlParameter(),
-            );
-          } else {
-            throw ArgumentError(
-              "[TasksController._saveAt] パラメータが週タスクに対応していません。",
-            );
-          }
-        }
-        // 変更対象以外
-        else {
-           iTask = TaskInputConverter.toIWeeklyTaskWithoutChange(vTask: vTask);
-        }
-        // 週タスクの仮リストに当てはめる
-        tempWeeklyTaskListMap.addNullable(key: iTask.week, value: iTask);
-      }
-      // 週タスク以外の場合
-      else {
-        final ITask iTask = TaskInputConverter.toTaskSaveInputData(
-          vTask: vTaskEntry.value,
-          // 対象インデックスのタスクなら引数のパラメータを、
-          // そうでない場合は空のパラメータをあたはめる
-          parameter: (vTaskEntry.index == position)
-              ? parameter
-              : TaskControlParameter(),
-        );
-        tempTaskList.add(iTask);
-      }
-    }
-
-    // tempTaskList （または tempWeeklyTaskList ）を UseCase に渡す形に変換する
-    // 週タスク以外の場合
-    if (tempTaskList.length == 3) {
-      final TaskList<ITask> updatingITaskList =
-          TaskList<ITask>.fromIterable(tempTaskList);
-      // SaveTaskChangesUseCase を起動する
-      await _saveTaskChangesUseCase.execute(
-        taskListInputData: TaskInputData(updatingITaskList),
-      );
-    }
-    // 週タスクの場合
-    else if (tempWeeklyTaskListMap.isNotEmpty) {
-      // UniqueWeek が Comparable を実装しているため、`..sort()` で古い順にする
-      final sortedKeys = tempWeeklyTaskListMap.keys.toList()..sort();
-
-      // 1つのリストにまとめる
-      final List<IWeeklyTask> combinedList = [];
-
-      // 古い順のキーに対応するリストを順番に追加していく
-      for (final key in sortedKeys) {
-        final list = tempWeeklyTaskListMap[key];
-        // 一応
-        if (list != null) {
-          combinedList.addAll(list);
-        }
-      }
-
-      // tempWeeklyList を TaskList<IWeeklyTask> に適用する
-      final TaskList<IWeeklyTask> updatingITaskList =
-         TaskList<IWeeklyTask>.fromIterable(combinedList);
-
-      // SaveTaskChangesUseCase を起動する
-      await _saveWeeklyTaskChangesUseCase.execute(
-        taskListInputData: WeeklyTaskInputData(updatingITaskList),
-      );
-    }
+    // SaveTaskChangesUseCase を起動する
+    await _saveTaskChangesUseCase.execute(
+      taskInputData: TaskInputData(
+        current: currentITaskList.pass(),
+        position: position,
+        newTitle: newTitle,
+        newChecked: newChecked,
+        newLabelId: newLabelId,
+      ),
+    );
   }
 
   /// [TaskList] 中の指定 [position] のタスクの変更を下書きとして保留する
-  Future<void> _draftAt(
-    int position, {
-    required TaskList<VTask> state,
-    required TaskControlParameter parameter,
+  Future<void> _draftAt({
+    required int position,
+    required TaskListViewStateSnapshot currentState,
+    String? newTitle,
+    bool? newChecked,
+    int? newLabelId,
   })
   // 折りたたみ用
   async {
     // 編集未保存フラグを立てる
     _editController.notifyEdited();
-    // state をInputData に変換する（下書きは週タスクも TaskList で渡す）
-    final TaskList<ITask> newDraft = state.map<ITask>((vTaskEntry) {
-      final VTask vTask = vTaskEntry.value;
-      // 変更対象
-      if(vTaskEntry.index == position){
-        // 対象が週タスクの場合
-        if (vTask is VWeeklyTask) {
-          if (parameter is WeeklyTaskControlParameter) {
-            return TaskInputConverter.toWeeklyTaskSaveInputData(
-              vTask: vTask,
-              // 変更対象に渡されたパラメータを当てはめる
-              parameter: parameter,
-            );
-          } else {
-            throw ArgumentError(
-              "[TasksController._draftAt] パラメータが週タスクに対応していません。",
-            );
-          }
-        }
-
-        // 対象が週タスク 以外 の場合
-        return TaskInputConverter.toTaskSaveInputData(
-          vTask: vTask,
-          // 変更対象に渡されたパラメータを当てはめる
-          parameter: parameter,
-        );
-      }
-      // 変更対象以外
-      else {
-        return TaskInputConverter.toITaskWithoutChange(vTask: vTask);
-      }
-    }).toListAs(TaskList<ITask>.fromIterable);
+    // state をInputData に変換する
+    final InputTaskList<ITask> newDraft = currentState.data.toInputTaskList();
 
     // DraftTaskChangesUseCase を起動する
-    await _draftTaskChangesUseCase.execute(draftInputData: newDraft);
+    await _draftTaskChangesUseCase.execute(
+      draftInputData: TaskInputData(
+        current: newDraft.pass(),
+        position: position,
+        newTitle: newTitle,
+        newChecked: newChecked,
+        newLabelId: newLabelId,
+      ),
+    );
   }
 
   /// 現時点でのタスクの View State でタスク変更保存フローを呼び出す
@@ -222,9 +141,9 @@ class TasksController {
       final TaskList<IWeeklyTask> updatingITaskList = taskState
           .mapValues<IWeeklyTask>(
             (vTask) => TaskInputConverter.toIWeeklyTaskWithoutChange(
-          vTask: vTask as VWeeklyTask,
-        ),
-      )
+              vTask: vTask as VWeeklyTask,
+            ),
+          )
           .toListAs(TaskList<IWeeklyTask>.fromIterable);
 
       await _saveWeeklyTaskChangesUseCase.execute(
@@ -237,9 +156,9 @@ class TasksController {
       final TaskList<ITask> updatingITaskList = taskState
           .mapValues<ITask>(
             (vTask) => TaskInputConverter.toITaskWithoutChange(
-          vTask: vTask,
-        ),
-      )
+              vTask: vTask,
+            ),
+          )
           .toListAs(TaskList<ITask>.fromIterable);
 
       await _saveTaskChangesUseCase.execute(

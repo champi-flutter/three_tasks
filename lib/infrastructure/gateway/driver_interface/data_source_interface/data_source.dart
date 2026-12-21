@@ -3,6 +3,7 @@ import 'package:three_tasks/data_foundation/task_base/task_list.dart';
 import 'package:three_tasks/infrastructure/gateway/dto/q_label/q_label.dart';
 import 'package:three_tasks/infrastructure/gateway/dto/q_setting/q_page_setting.dart';
 import 'package:three_tasks/infrastructure/gateway/dto/q_task/q_task.dart';
+import 'package:three_tasks/infrastructure/gateway/dto/q_task/q_task_list.dart';
 
 abstract class DataSource {
   // todo フェッチ
@@ -14,14 +15,14 @@ abstract class DataSource {
   /// 要求された日付に該当するデータを返す。
   ///
   /// **【注意】** このデータは空の場合もある。
-  Future<Result<List<QDailyTask>, Exception>> getDailyTasksByDate({
+  Future<Result<QTaskList<QDailyTask>, Exception>> getDailyTasksByDate({
     required int targetDateInt,
   });
 
   /// データソースに保存している週タスクを、日付を指定して取得する
   ///
   /// 要求された日付（[dateList]）に該当するデータを返す。
-  Future<Result<List<QWeeklyTask>, Exception>> getWeeklyTasksByDate({
+  Future<Result<QTaskList<QWeeklyTask>, Exception>> getWeeklyTasksByDate({
     required Date targetDate,
     required List<int> exclusionDiffs,
   });
@@ -31,7 +32,7 @@ abstract class DataSource {
   /// 要求された月に該当するデータを返す。
   ///
   /// **【注意】** このデータは空の場合もある。
-  Future<Result<List<QMonthlyTask>, Exception>> getMonthlyTasks({
+  Future<Result<QTaskList<QMonthlyTask>, Exception>> getMonthlyTasks({
     required int targetMonthInt,
   });
 
@@ -40,7 +41,7 @@ abstract class DataSource {
   /// 要求された年に該当するデータを返す。
   ///
   /// **【注意】** このデータは空の場合もある。
-  Future<Result<List<QYearlyTask>, Exception>> getYearlyTasks({
+  Future<Result<QTaskList<QYearlyTask>, Exception>> getYearlyTasks({
     required int targetYear,
   });
 
@@ -74,7 +75,12 @@ abstract class DataSource {
   ///
   /// [QTask] に入れられた変更後情報を保存する
   Future<Result<void, Exception>> saveTaskChanges({
-    required List<QTask> newTaskList,
+    required QTask newTask,
+  });
+
+  /// 複数タスク情報変更保存メソッドを実装
+  Future<Result<void, Exception>> saveTaskListChanges({
+    required QueryTaskListSnapshot newTaskList,
   });
 
   /// 週単位タスクの firstDate を書き換えるメソッド

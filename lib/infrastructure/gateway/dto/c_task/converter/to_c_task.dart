@@ -59,4 +59,6 @@ class EToCTask {
       review: yearlyTask.review,
     );
   }
+
+  EToCTask._();
 }

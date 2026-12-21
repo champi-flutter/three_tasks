@@ -63,10 +63,12 @@ sealed class ETask extends TaskBase {
       );
     }
   }
+
+  ETask copy();
 }
 
 /// 日単位のタスクエンティティ
-class EDailyTask extends ETask with DailyTaskBase, CopyableEntity<EDailyTask>{
+class EDailyTask extends ETask with DailyTaskBase{
   Date date;
 
   EDailyTask({
@@ -94,7 +96,7 @@ class EDailyTask extends ETask with DailyTaskBase, CopyableEntity<EDailyTask>{
 }
 
 /// 週単位のタスクエンティティ
-class EWeeklyTask extends ETask with WeeklyTaskBase, CopyableEntity<EWeeklyTask> {
+class EWeeklyTask extends ETask with WeeklyTaskBase{
   UniqueWeek week;
 
   EWeeklyTask({
@@ -151,7 +153,7 @@ class EWeeklyTask extends ETask with WeeklyTaskBase, CopyableEntity<EWeeklyTask>
 }
 
 /// 月単位のタスクエンティティ
-class EMonthlyTask extends ETask with MonthlyTaskBase, CopyableEntity<EMonthlyTask> {
+class EMonthlyTask extends ETask with MonthlyTaskBase{
   Month month;
 
   EMonthlyTask({
@@ -178,7 +180,7 @@ class EMonthlyTask extends ETask with MonthlyTaskBase, CopyableEntity<EMonthlyTa
 }
 
 /// 年単位のタスクエンティティ
-class EYearlyTask extends ETask with YearlyTaskBase, CopyableEntity<EYearlyTask> {
+class EYearlyTask extends ETask with YearlyTaskBase{
   int year;
 
   EYearlyTask({

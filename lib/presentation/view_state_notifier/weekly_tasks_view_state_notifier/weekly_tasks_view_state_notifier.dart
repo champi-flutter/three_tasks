@@ -5,7 +5,7 @@ import 'package:three_tasks/data_foundation/task_base/task_list.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:three_tasks/di/use_case_providers/use_case_providers.dart';
 import 'package:three_tasks/presentation/extended_foundation/weekly_lazy_map.dart';
-import 'package:three_tasks/presentation/notifier/tasks_state_notifier/tasks_state_notifier.dart';
+import 'package:three_tasks/presentation/notifier/tasks_view_state_updater/tasks_view_state_updater.dart';
 import 'package:three_tasks/presentation/presenter/weekly_tasks_presenter_impl.dart';
 import 'package:three_tasks/presentation/view_state/v_task/v_task.dart';
 import 'package:three_tasks/use_case/input_boundary/notify_access/notify_tasks_access_use_case.dart';

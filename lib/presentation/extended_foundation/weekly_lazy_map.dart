@@ -355,7 +355,9 @@ extension SetPlaceholder on WeeklyTaskList<VWeeklyTask> {
       );
     }
     // 普通の `List` に変換する。
-    final List<VWeeklyTask> resultList = this.toValueList();
+    final List<VWeeklyTask> resultList = this.toValueList(
+      growable: true,
+    );
     // データが 2 つ以下のとき、足りない分を、`VWeeklyTask.placeholder2` で埋める
     final int numOfEmpty = 3 - length;
     for (int i = 1; i <= numOfEmpty; i++) {

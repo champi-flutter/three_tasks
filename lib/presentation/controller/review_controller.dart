@@ -2,7 +2,7 @@ import 'package:custom_core_types/custom_core_types.dart';
 import 'package:riverpod_wrapper/riverpod_wrapper.dart';
 import 'package:three_tasks/data_foundation/task_base/task_list.dart';
 import 'package:three_tasks/data_foundation/value_object/task_recurrence.dart';
-import 'package:three_tasks/presentation/controller/dto/converter/task_input_converter.dart';
+import 'package:three_tasks/use_case/input_data/task_input_data/converter/task_input_converter.dart';
 import 'package:three_tasks/presentation/controller/dto/review_control_parameter/review_control_parameter.dart';
 import 'package:three_tasks/presentation/view_state/v_task/v_task.dart';
 import 'package:three_tasks/use_case/input_boundary/save_task_changes/draft/discard_draft_use_case.dart';

@@ -23,6 +23,8 @@ sealed class ITask extends TaskBase {
 
   /// タスクのレビュー
   Review get review;
+
+  ITask Function() get copy;
 }
 
 /// 日単位タスクの InputData
@@ -38,6 +40,9 @@ abstract class IDailyTask with DailyTaskBase, _$IDailyTask implements ITask {
     required int labelId,
     required Review review,
   }) = _IDailyTask;
+
+  @override
+  IDailyTask Function() get copy => () => copyWith();
 }
 
 /// 週単位タスクの InputData
@@ -53,6 +58,9 @@ abstract class IWeeklyTask with WeeklyTaskBase, _$IWeeklyTask implements ITask {
     required int labelId,
     required Review review,
   }) = _IWeeklyTask;
+
+  @override
+  IWeeklyTask Function() get copy => () => copyWith();
 }
 
 /// 月単位タスクの InputData
@@ -70,6 +78,9 @@ abstract class IMonthlyTask
     required int labelId,
     required Review review,
   }) = _IMonthlyTask;
+
+  @override
+  IMonthlyTask Function() get copy => () => copyWith();
 }
 
 /// 年単位タスクの InputData
@@ -85,4 +96,7 @@ abstract class IYearlyTask with YearlyTaskBase, _$IYearlyTask implements ITask {
     required int labelId,
     required Review review,
   }) = _IYearlyTask;
+
+  @override
+  IYearlyTask Function() get copy => () => copyWith();
 }

@@ -16,6 +16,8 @@ sealed class QTask extends TaskBase{
 
   /// タスクのレビュー
   Review get review;
+
+  QTask Function() get copy;
 }
 
 /// Query 用 日単位タスク DTO
@@ -36,6 +38,9 @@ abstract class QDailyTask with DailyTaskBase, _$QDailyTask implements QTask {
   @override
   @protected
   Date get date => dateInt.toDate();
+
+  @override
+  QDailyTask Function() get copy => () => copyWith();
 }
 
 /// Query 用 週単位タスク DTO
@@ -61,6 +66,9 @@ abstract class QWeeklyTask with WeeklyTaskBase, _$QWeeklyTask implements QTask {
     currentDate: _firstDate,
     firstDate: _firstDate,
   );
+
+  @override
+  QWeeklyTask Function() get copy => () => copyWith();
 }
 
 /// Query 用 月単位タスク DTO
@@ -81,6 +89,9 @@ abstract class QMonthlyTask with MonthlyTaskBase, _$QMonthlyTask implements QTas
   @override
   @protected
   Month get month => monthInt.toMonth();
+
+  @override
+  QMonthlyTask Function() get copy => () => copyWith();
 }
 
 /// Query 用 年単位タスク DTO
@@ -96,4 +107,7 @@ abstract class QYearlyTask with YearlyTaskBase, _$QYearlyTask implements QTask {
     required int labelId,
     required Review review,
   }) = _QYearlyTask;
+
+  @override
+  QYearlyTask Function() get copy => () => copyWith();
 }
