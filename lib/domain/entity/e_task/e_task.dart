@@ -68,7 +68,7 @@ sealed class ETask extends TaskBase {
 }
 
 /// 日単位のタスクエンティティ
-class EDailyTask extends ETask with DailyTaskBase{
+class EDailyTask extends ETask with DailyTaskBase {
   Date date;
 
   EDailyTask({
@@ -96,7 +96,7 @@ class EDailyTask extends ETask with DailyTaskBase{
 }
 
 /// 週単位のタスクエンティティ
-class EWeeklyTask extends ETask with WeeklyTaskBase{
+class EWeeklyTask extends ETask with WeeklyTaskBase {
   UniqueWeek week;
 
   EWeeklyTask({
@@ -150,10 +150,34 @@ class EWeeklyTask extends ETask with WeeklyTaskBase{
         review: review,
         week: week,
       );
+
+  @override
+  void update({
+    Date? newFirstDate,
+    String? newTitle,
+    bool? newChecked,
+    int? newLabelId,
+    String? newResult,
+    String? newNext,
+  }) {
+    if (newFirstDate != null) {
+      week = UniqueWeek.fromDate(
+        currentDate: newFirstDate,
+        firstDate: newFirstDate,
+      );
+    }
+    super.update(
+      newTitle: newTitle,
+      newChecked: newChecked,
+      newLabelId: newLabelId,
+      newResult: newResult,
+      newNext: newNext,
+    );
+  }
 }
 
 /// 月単位のタスクエンティティ
-class EMonthlyTask extends ETask with MonthlyTaskBase{
+class EMonthlyTask extends ETask with MonthlyTaskBase {
   Month month;
 
   EMonthlyTask({
@@ -180,7 +204,7 @@ class EMonthlyTask extends ETask with MonthlyTaskBase{
 }
 
 /// 年単位のタスクエンティティ
-class EYearlyTask extends ETask with YearlyTaskBase{
+class EYearlyTask extends ETask with YearlyTaskBase {
   int year;
 
   EYearlyTask({

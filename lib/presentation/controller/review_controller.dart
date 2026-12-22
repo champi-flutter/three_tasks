@@ -2,6 +2,8 @@ import 'package:custom_core_types/custom_core_types.dart';
 import 'package:riverpod_wrapper/riverpod_wrapper.dart';
 import 'package:three_tasks/data_foundation/task_base/task_list.dart';
 import 'package:three_tasks/data_foundation/value_object/task_recurrence.dart';
+import 'package:three_tasks/presentation/view_state/v_task/task_list_view_state.dart';
+import 'package:three_tasks/use_case/input_data/i_task/input_task_list.dart';
 import 'package:three_tasks/use_case/input_data/task_input_data/converter/task_input_converter.dart';
 import 'package:three_tasks/presentation/controller/dto/review_control_parameter/review_control_parameter.dart';
 import 'package:three_tasks/presentation/view_state/v_task/v_task.dart';
@@ -11,6 +13,7 @@ import 'package:three_tasks/use_case/input_boundary/save_task_changes/save_task_
 import 'package:three_tasks/use_case/input_boundary/save_task_changes/save_weekly_task_changes_use_case.dart';
 import 'package:three_tasks/use_case/input_data/i_task/i_task.dart';
 import 'package:three_tasks/use_case/input_data/task_input_data/task_input_data.dart';
+import 'package:three_tasks/use_case/input_data/value_object/task_list_position_input.dart';
 
 /// レビュー操作クラス
 class ReviewController {
@@ -45,163 +48,100 @@ class ReviewController {
   /// レビュー操作時のコールバック
   Future<void> controlReview({
     required bool willAutoSave,
-    required TaskList<VTask> taskState,
+    required TaskListViewStateSnapshot<VTask> currentState,
     required int position,
-    required ReviewControlParameter parameter,
+    String? newResult,
+    String? newNext,
   })
-      // 折りたたみ用
-      =>
+  // 折りたたみ用
+  =>
       willAutoSave
           ? _saveAt(
-              position,
-              state: taskState,
-              parameter: parameter,
-            )
+        position: position,
+        currentState: currentState,
+        newResult: newResult,
+        newNext: newNext,
+      )
           : _draftAt(
-              position,
-              state: taskState,
-              parameter: parameter,
-            );
+        position: position,
+        currentState: currentState,
+        newResult: newResult,
+        newNext: newNext,
+      );
 
-  /// [TaskList] 中の指定 [position] のレビューの変更を保存する
-  Future<void> _saveAt(
-    int position, {
-    required TaskList<VTask> state,
-    required ReviewControlParameter parameter,
+  /// [TaskListViewState] 中の指定 [position] のレビューの変更を保存する
+  Future<void> _saveAt({
+    required int position,
+    required TaskListViewStateSnapshot currentState,
+    String? newResult,
+    String? newNext,
   })
   // 折りたたみ用
   async {
     // 編集未保存フラグをおろす
     _editController.notifySaved();
 
-    // あとで TaskList<ITask> に当てはめるリスト
-    final List<ITask> tempTaskList = [];
-    // あとで WeeklyTaskList<IWeeklyTask> に当てはめるリスト
-    final Map<UniqueWeek, List<IWeeklyTask>> tempWeeklyTaskListMap = {};
-    // 渡された情報を tempTaskList （または tempWeeklyTaskList ）に当てはめるプロセス
-    for (final ListEntry<VTask> vTaskEntry in state) {
-      final ITask iTask = TaskInputConverter.toTaskReviewInputData(
-        vTask: vTaskEntry.value,
-        // 対象インデックスのタスクなら引数のパラメータを、
-        // そうでない場合は空のパラメータをあたはめる
-        parameter: (vTaskEntry.index == position)
-            ? parameter
-            : ReviewControlParameter(),
-      );
+    // ViewState のリストを、InputData に変換する
+    final InputTaskList<ITask> currentITaskList =
+    currentState.data.toInputTaskList();
 
-      // 週タスクの場合
-      if (iTask is IWeeklyTask) {
-        tempWeeklyTaskListMap.addNullable(key: iTask.week, value: iTask);
-      }
-      // 週タスク以外の場合
-      else {
-        tempTaskList.add(iTask);
-      }
-    }
-
-    // tempTaskList （または tempWeeklyTaskList ）を UseCase に渡す形に変換する
-    // 週タスク以外の場合
-    if (tempTaskList.length == 3) {
-      final TaskList<ITask> updatingITaskList =
-          TaskList<ITask>.fromIterable(tempTaskList);
-      // SaveTaskChangesUseCase を起動する
-      await _saveTaskChangesUseCase.execute(
-        taskListInputData: TaskInputData(updatingITaskList),
-      );
-    }
-    // 週タスクの場合
-    else if (tempWeeklyTaskListMap.isNotEmpty) {
-      // UniqueWeek が Comparable を実装しているため、`..sort()` で古い順にする
-      final sortedKeys = tempWeeklyTaskListMap.keys.toList()..sort();
-
-      // 1つのリストにまとめる
-      final List<IWeeklyTask> combinedList = [];
-
-      // 古い順のキーに対応するリストを順番に追加していく
-      for (final key in sortedKeys) {
-        final list = tempWeeklyTaskListMap[key];
-        // 一応
-        if (list != null) {
-          combinedList.addAll(list);
-        }
-      }
-
-      // tempWeeklyList を WeeklyTaskList<IWeeklyTask> に適用する
-      final TaskList<IWeeklyTask> updatingITaskList =
-          TaskList<IWeeklyTask>.fromIterable(combinedList);
-
-      // SaveTaskChangesUseCase を起動する
-      await _saveWeeklyTaskChangesUseCase.execute(
-        taskListInputData: WeeklyTaskInputData(updatingITaskList),
-      );
-    }
+    // SaveTaskChangesUseCase を起動する
+    await _saveTaskChangesUseCase.execute(
+      taskInputData: TaskReviewInputData(
+        current: currentITaskList.pass(),
+        position: position,
+        newResult: newResult,
+        newNext: newNext,
+      ),
+    );
   }
 
-  /// [TaskList] 中の指定 [position] のレビューの変更を下書きとして保留する
-  Future<void> _draftAt(
-    int position, {
-    required TaskList<VTask> state,
-    required ReviewControlParameter parameter,
+  /// [TaskListViewState] 中の指定 [position] のレビューの変更を下書きとして保留する
+  Future<void> _draftAt({
+    required int position,
+    required TaskListViewStateSnapshot currentState,
+    String? newResult,
+    String? newNext,
   })
   // 折りたたみ用
   async {
     // 編集未保存フラグを立てる
     _editController.notifyEdited();
-    // state をInputData に変換する（下書きは週タスクも TaskList で渡す）
-    final TaskList<ITask> newDraft = state
-        .map<ITask>((vTaskEntry) => TaskInputConverter.toTaskReviewInputData(
-              vTask: vTaskEntry.value,
-              // 対象インデックスのタスクなら引数のパラメータを、
-              // そうでない場合は空のパラメータをあたはめる
-              parameter: (vTaskEntry.index == position)
-                  ? parameter
-                  : ReviewControlParameter(),
-            ))
-        .toListAs(TaskList<ITask>.fromIterable);
+
+    // ViewState のリストを、InputData に変換する
+    final InputTaskList<ITask> newDraft = currentState.data.toInputTaskList();
 
     // DraftTaskChangesUseCase を起動する
-    await _draftTaskChangesUseCase.execute(draftInputData: newDraft);
+    await _draftTaskChangesUseCase.execute(
+      draftInputData: TaskReviewInputData(
+        current: newDraft.pass(),
+        position: position,
+        newResult: newResult,
+        newNext: newNext,
+      ),
+    );
   }
 
-  /// 現時点でのレビューの View State でタスク変更保存フローを呼び出す
+  /// 現時点でのタスクの View State でレビュー変更保存フローを呼び出す
   Future<void> saveCurrent({
-    required TaskList<VTask> taskState,
+    required TaskListViewStateSnapshot<VTask> taskState,
   })
   // 折りたたみ用
-  async {
+  async  {
     // 編集未保存フラグをおろす
     _editController.notifySaved();
 
-    // 週タスクの場合
-    if (taskState.rec == TaskRec.week) {
-      // 空のパラメータを当てはめて、そのまま InputData の固定長リストに変換する
-      final TaskList<IWeeklyTask> updatingITaskList = taskState
-          .mapValues<IWeeklyTask>(
-            (vTask) => TaskInputConverter.toIWeeklyTaskWithoutChange(
-          vTask: vTask as VWeeklyTask,
-        ),
-      )
-          .toListAs(TaskList<IWeeklyTask>.fromIterable);
+    // ViewState のリストを、InputData に変換する
+    final InputTaskList<ITask> currentITaskList =
+    taskState.data.toInputTaskList();
 
-      await _saveWeeklyTaskChangesUseCase.execute(
-        taskListInputData: WeeklyTaskInputData(updatingITaskList),
-      );
-    }
-    // 週タスク以外の場合
-    else {
-      // 空のパラメータを当てはめて、そのまま InputData の固定長リストに変換する
-      final TaskList<ITask> updatingITaskList = taskState
-          .mapValues<ITask>(
-            (vTask) => TaskInputConverter.toITaskWithoutChange(
-          vTask: vTask,
-        ),
-      )
-          .toListAs(TaskList<ITask>.fromIterable);
-
-      await _saveTaskChangesUseCase.execute(
-        taskListInputData: TaskInputData(updatingITaskList),
-      );
-    }
+    // position に -1 、各パラメータに null を指定して、 SaveTaskChangesUseCase
+    // を起動する
+    await _saveTaskChangesUseCase.execute(
+      taskInputData: TaskReviewInputData.withoutChanges(
+        current: currentITaskList.pass(),
+      ),
+    );
   }
 
   /// 下書きを破棄する

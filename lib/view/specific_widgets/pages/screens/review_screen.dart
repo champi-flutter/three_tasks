@@ -7,7 +7,6 @@ import 'package:three_tasks/data_foundation/task_base/task_list.dart';
 import 'package:three_tasks/di/presentation_providers/controller_providers.dart';
 import 'package:three_tasks/presentation/controller/dto/review_control_parameter/review_control_parameter.dart';
 import 'package:three_tasks/presentation/view_state/v_task/v_task.dart';
-import 'package:three_tasks/presentation/view_state_handler/setting_state_handler/page_settings_state_handler/page_settings_state_handler.dart';
 import 'package:three_tasks/view/specific_widgets/buttons/auto_save_switch.dart';
 import 'package:three_tasks/view/specific_widgets/common_design/common_scaffold.dart';
 import 'package:three_tasks/view/specific_widgets/buttons/draft_saving_button.dart';
@@ -107,7 +106,6 @@ class ReviewScreen extends ConsumerWidget {
                         },
                       ),
                     ],
-
                     body: SingleChildScrollView(
                       child: Center(
                         child: Column(
@@ -230,11 +228,9 @@ class _ReviewBody extends ConsumerWidget {
                         .read(reviewControllerProvider(scopeToken))
                         .controlReview(
                           willAutoSave: willAutoSave,
-                          taskState: taskState,
+                          currentState: taskState,
                           position: position,
-                          parameter: ReviewControlParameter(
-                            result: newValue,
-                          ),
+                          newResult: newValue,
                         );
                   },
                 ),
@@ -247,11 +243,9 @@ class _ReviewBody extends ConsumerWidget {
                         .read(reviewControllerProvider(scopeToken))
                         .controlReview(
                           willAutoSave: willAutoSave,
-                          taskState: taskState,
+                          currentState: taskState,
                           position: position,
-                          parameter: ReviewControlParameter(
-                            result: newValue,
-                          ),
+                          newNext: newValue,
                         );
                   },
                 ),

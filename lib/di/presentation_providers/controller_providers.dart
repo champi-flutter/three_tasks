@@ -4,7 +4,8 @@ import 'package:three_tasks/di/use_case_providers/use_case_providers.dart';
 import 'package:three_tasks/presentation/controller/labels_controller.dart';
 import 'package:three_tasks/presentation/controller/review_controller.dart';
 import 'package:three_tasks/presentation/controller/settings_controller.dart';
-import 'package:three_tasks/presentation/controller/tasks_controller.dart';
+import 'package:three_tasks/presentation/controller/tasks_controller/tasks_controller.dart';
+import 'package:three_tasks/presentation/controller/tasks_controller/weekly_tasks_controller.dart';
 
 part 'controller_providers.g.dart';
 
@@ -19,6 +20,17 @@ TasksController tasksController(Ref ref, Token token) => TasksController(
   discardDraftUseCase: ref.watch(discardDraftUseCaseProvider),
   saveWeeklyTaskChangesUseCase:
   ref.watch(saveWeeklyTaskChangesUseCaseProvider),
+  editController: ref.watch(editControllerProvider(token)),
+);
+
+// 週タスク専用操作クラス
+//
+// 第2引数の [token] は、 [EditController] の Token 。
+@riverpod
+WeeklyTasksController weeklyTasksController(Ref ref, Token token) => WeeklyTasksController(
+  saveTaskChangesUseCase: ref.watch(saveTaskChangesUseCaseProvider),
+  draftTaskChangesUseCase: ref.watch(draftTaskChangesUseCaseProvider),
+  discardDraftUseCase: ref.watch(discardDraftUseCaseProvider),
   editController: ref.watch(editControllerProvider(token)),
 );
 

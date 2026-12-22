@@ -58,24 +58,27 @@ class TasksView extends ConsumerWidget {
           Date? newStartOfWeeklyTask,
         }) {
           // 週タスクのみ専用のパラメータクラス（汎用パラメータクラスを継承）を使う
-          final TaskControlParameter parameter = (taskState.rec != TaskRec.week)
-              ? TaskControlParameter(
-            newTitle: newTitle,
-            newChecked: newChecked,
-            newLabelId: newLabelId,
-          )
-              : WeeklyTaskControlParameter(
-            newTitle: newTitle,
-            newChecked: newChecked,
-            newLabelId: newLabelId,
-            newStart: newStartOfWeeklyTask,
-          );
-          return ref.read(tasksControllerProvider(scopeToken)).controlTask(
-            willAutoSave: willAutoSave,
-            taskState: taskState,
-            position: position,
-            parameter: parameter,
-          );
+          if(taskState.rec != TaskRec.week) {
+            return ref.read(tasksControllerProvider(scopeToken)).controlTask(
+              willAutoSave: willAutoSave,
+              currentState: taskState,
+              position: position,
+              newTitle: newTitle,
+              newChecked: newChecked,
+              newLabelId: newLabelId,
+            );
+          }
+          else {
+            return ref.read(weeklyTasksControllerProvider(scopeToken)).controlTask(
+              willAutoSave: willAutoSave,
+              currentState: taskState,
+              position: position,
+              newTitle: newTitle,
+              newChecked: newChecked,
+              newLabelId: newLabelId,
+              newFirstDate: newStartOfWeeklyTask,
+            );
+          }
         };
 
         // ラベルにタスク情報が加わるときのコールバック
@@ -83,8 +86,8 @@ class TasksView extends ConsumerWidget {
           required ListEntry<VLabel> vLabelEntry,
           required VTask vTask,
         })
-        // 折りたたみ用
-        async {
+            // 折りたたみ用
+            async {
           // タスク ID がどのタスクの ID か
           final LabelControlParameter parameter = switch (vTask) {
             VDailyTask() => LabelControlParameter(newDailyId: vTask.id),
@@ -93,15 +96,14 @@ class TasksView extends ConsumerWidget {
             VYearlyTask() => LabelControlParameter(newYearlyId: vTask.id),
           };
           await ref.read(labelsControllerProvider(scopeToken)).controlLabel(
-            willAutoSave: willAutoSave,
-            vLabelEntry: vLabelEntry,
-            parameter: parameter,
-          );
+                willAutoSave: willAutoSave,
+                vLabelEntry: vLabelEntry,
+                parameter: parameter,
+              );
         };
 
         // ラベル適用時のコールバック
-        final onSetLabel = (BuildContext context) =>
-            showLabelApplyingDialog(
+        final onSetLabel = (BuildContext context) => showLabelApplyingDialog(
               context,
               taskState: taskState,
               targetPosition: position,
@@ -127,8 +129,8 @@ class TasksView extends ConsumerWidget {
 
         // 週タスクの開始日変更時のコールバック
         final onChangeStartOfWeeklyTask = (Date date) => onControlTask(
-          newStartOfWeeklyTask: date,
-        );
+              newStartOfWeeklyTask: date,
+            );
 
         switch (tasksViewStyle) {
           case TasksViewStyle.checkbox:
@@ -182,7 +184,7 @@ class _TaskField extends HookConsumerWidget {
 
   /// 自動保存オン時の、各タスクの入力値の自動保存ロジック
   final Future<void> Function({
-  String? newTitle,
+    String? newTitle,
   }) onTextEdited;
 
   /// このスコープの [Token]
@@ -213,7 +215,7 @@ class _TaskField extends HookConsumerWidget {
 
     // TextEditingController と FocusNode の管理元
     final TextFocusController textFocusController =
-    useTextFocusController(onUnfocused: _onUnfocused);
+        useTextFocusController(onUnfocused: _onUnfocused);
 
     // 入力欄本体
     return TextField(
@@ -256,9 +258,9 @@ class _CheckableTaskField extends HookConsumerWidget {
 
   /// 各タスク編集時のコールバック
   final Future<void> Function({
-  String? newTitle,
-  bool? newChecked,
-  int? newLabelId,
+    String? newTitle,
+    bool? newChecked,
+    int? newLabelId,
   }) onControlTask;
 
   /// ラベル適用時のコールバック
@@ -283,10 +285,9 @@ class _CheckableTaskField extends HookConsumerWidget {
       title: _TaskField(
         taskEntry: taskEntry,
         scopeToken: scopeToken,
-        onTextEdited: ({String? newTitle}) =>
-            onControlTask(
-              newTitle: newTitle,
-            ),
+        onTextEdited: ({String? newTitle}) => onControlTask(
+          newTitle: newTitle,
+        ),
       ),
       value: isChecked,
       // チェックボックスが leading （左）側
@@ -323,9 +324,9 @@ class _IconTaskField extends ConsumerWidget {
 
   /// 各タスク編集時のコールバック
   final Future<void> Function({
-  String? newTitle,
-  bool? newChecked,
-  int? newLabelId,
+    String? newTitle,
+    bool? newChecked,
+    int? newLabelId,
   }) onControlTask;
 
   /// ラベル適用時のコールバック
@@ -349,10 +350,9 @@ class _IconTaskField extends ConsumerWidget {
       leading: const Icon(Icons.task),
       title: _TaskField(
         taskEntry: taskEntry,
-        onTextEdited: ({String? newTitle}) =>
-            onControlTask(
-              newTitle: newTitle,
-            ),
+        onTextEdited: ({String? newTitle}) => onControlTask(
+          newTitle: newTitle,
+        ),
         scopeToken: scopeToken,
       ),
       trailing: _LabelIconTrailing(
@@ -388,8 +388,8 @@ class _LabelIconTrailing extends StatelessWidget {
       icon: isLabeled
           ? Icon(Icons.bookmark)
           : Icon(
-        Icons.bookmark_add_outlined,
-      ),
+              Icons.bookmark_add_outlined,
+            ),
       // ラベルマークをタップ
       onPressed: () async {
         // マークがついていない状態で押した場合
