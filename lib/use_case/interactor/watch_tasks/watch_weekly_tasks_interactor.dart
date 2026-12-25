@@ -2,6 +2,7 @@ import 'package:custom_core_types/custom_core_types.dart';
 import 'package:riverpod_wrapper/riverpod_wrapper.dart';
 import 'package:three_tasks/data_foundation/task_base/task_list.dart';
 import 'package:three_tasks/domain/entity/e_task/e_task.dart';
+import 'package:three_tasks/domain/entity/e_task/e_task_list.dart';
 import 'package:three_tasks/use_case/input_boundary/watch_tasks/watch_weekly_tasks_use_case.dart';
 import 'package:three_tasks/use_case/output_boundary/weekly_tasks_presenter.dart';
 import 'package:three_tasks/use_case/output_data/o_task/converter/e_to_o_task.dart';
@@ -63,7 +64,7 @@ class WatchWeeklyTasksInteractor
             _initSubscription();
           }
           // 対象の日付のタスクデータの監視を開始する。
-          _startWatching(targetDate);
+          _initWatching(targetDate: targetDate);
           _isInitialized = true;
         } catch (e, st) {
           // エラーを通知
@@ -85,20 +86,63 @@ class WatchWeeklyTasksInteractor
     }
   }
 
-  /// 対象日付（[targetDate]）を含む週の監視を開始するプライベートメソッド
-  Future<void> _startWatching(Date targetDate) async {
-    // 当日を含む週の週単位タスクのフェッチを依頼する（データはストリームが受け取る）
-    final Result<void, Exception> fetchResult =
-        await _repository.fetchWeeklyTasks(targetDate: targetDate);
-    switch (fetchResult) {
-      case Success():
-        return;
-      case Failure(
-          exception: final Exception exc,
-          methodName: final String? methodName,
+  /// 対象日付（[targetDate]）のタスクの監視を開始するプライベートメソッド
+  /// - キャッシュされているか確認する
+  /// - [targetDate] の週次タスクのフェッチする
+  /// - フェッチしたデータをキャッシュする
+  Future<void> _initWatching({required Date targetDate}) async {
+    try {
+      final Result<bool, Exception> outputResult =
+      await _repository.outputCurrentWeeklyCache(
+        targetDate: targetDate,
+      );
+      switch (outputResult) {
+        case Success(value: final didOutput):
+          if (didOutput) {
+            // キャッシュにあった場合はこちらの処理は終了
+          }
+          // キャッシュになかった場合
+          else {
+            // 当日の日単位タスクのフェッチする
+            final Result<ETaskListSnapshot<EWeeklyTask>, Exception> fetched =
+            await _repository.fetchWeeklyTasks(targetDate: targetDate);
+            switch (fetched) {
+            // region
+              case Success(value: final eTaskListSnapshot):
+                final eTaskList = eTaskListSnapshot.data;
+                // フェッチしたデータをキャッシュする
+                final Result<void, Exception> cachingResult =
+                await _repository.cacheTaskChanges(eTaskList.pass());
+                switch(cachingResult){
+                // region
+                  case Success():
+                    break;
+                  case Failure(
+                  exception: final Exception exc,
+                  methodName: final String? methodName,
+                  ):
+                    final Exception fetchExc = fetchError(methodName: methodName);
+                    throw Exception("$exc\n$fetchExc");
+                // endregion
+                }
+              case Failure(
+              exception: final Exception exc,
+              methodName: final String? methodName,
+              ):
+                final Exception fetchExc = fetchError(methodName: methodName);
+                throw Exception("$exc\n$fetchExc");
+            // endregion
+            }
+          }
+        case Failure(
+        exception: final Exception exc,
+        methodName: final String? methodName,
         ):
-        final fetchExc = fetchError(methodName: methodName);
-        throw Exception("$exc\n$fetchExc");
+          final Exception fetchExc = fetchError(methodName: methodName);
+          throw Exception("$exc\n$fetchExc");
+      }
+    } catch (e, st) {
+      rethrow;
     }
   }
 

@@ -15,14 +15,14 @@ abstract class DataSource {
   /// 要求された日付に該当するデータを返す。
   ///
   /// **【注意】** このデータは空の場合もある。
-  Future<Result<QTaskList<QDailyTask>, Exception>> getDailyTasksByDate({
+  Future<Result<QueryTaskList<QDailyTask>, Exception>> getDailyTasksByDate({
     required int targetDateInt,
   });
 
   /// データソースに保存している週タスクを、日付を指定して取得する
   ///
   /// 要求された日付（[dateList]）に該当するデータを返す。
-  Future<Result<QTaskList<QWeeklyTask>, Exception>> getWeeklyTasksByDate({
+  Future<Result<QueryTaskList<QWeeklyTask>, Exception>> getWeeklyTasksByDate({
     required Date targetDate,
     required List<int> exclusionDiffs,
   });
@@ -32,7 +32,7 @@ abstract class DataSource {
   /// 要求された月に該当するデータを返す。
   ///
   /// **【注意】** このデータは空の場合もある。
-  Future<Result<QTaskList<QMonthlyTask>, Exception>> getMonthlyTasks({
+  Future<Result<QueryTaskList<QMonthlyTask>, Exception>> getMonthlyTasks({
     required int targetMonthInt,
   });
 
@@ -41,7 +41,7 @@ abstract class DataSource {
   /// 要求された年に該当するデータを返す。
   ///
   /// **【注意】** このデータは空の場合もある。
-  Future<Result<QTaskList<QYearlyTask>, Exception>> getYearlyTasks({
+  Future<Result<QueryTaskList<QYearlyTask>, Exception>> getYearlyTasks({
     required int targetYear,
   });
 
@@ -50,7 +50,7 @@ abstract class DataSource {
 
   // todo 書き換え
   /// 日単位タスクの新しい日付の枠を作成するメソッド
-  Future<Result<TaskList<QDailyTask>, Exception>> createDailyTaskRecord({
+  Future<Result<QueryTaskList<QDailyTask>, Exception>> createDailyTaskRecord({
     required int targetDateInt,
   });
 
@@ -62,12 +62,12 @@ abstract class DataSource {
   });
 
   /// 月単位タスクの新しい枠を作成するメソッド
-  Future<Result<TaskList<QMonthlyTask>, Exception>> createMonthlyTaskRecord({
+  Future<Result<QueryTaskList<QMonthlyTask>, Exception>> createMonthlyTaskRecord({
     required int targetMonthInt,
   });
 
   /// 年単位タスクの新しい枠を作成するメソッド
-  Future<Result<TaskList<QYearlyTask>, Exception>> createYearlyTaskRecord({
+  Future<Result<QueryTaskList<QYearlyTask>, Exception>> createYearlyTaskRecord({
     required int targetYear,
   });
 

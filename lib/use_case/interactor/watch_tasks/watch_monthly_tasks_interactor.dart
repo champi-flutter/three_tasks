@@ -95,28 +95,60 @@ class WatchMonthlyTasksInteractor
     }
   }
 
-  /// 対象日付（[targetMonth]）の監視を開始するプライベートメソッド
-  /// - [targetMonth] の日単位タスクのフェッチする
-  /// - フェッチされたデータはキャッシュハンドラによってストリームに流され、 [_onData]
-  /// が起動する
+  /// 対象月（[targetMonth]）のタスクの監視を開始するプライベートメソッド
+  /// - キャッシュされているか確認する
+  /// - [targetMonth] の月次タスクのフェッチする
+  /// - フェッチしたデータをキャッシュする
   Future<void> _initWatching({required Month targetMonth}) async {
     try {
-      // 当日の日単位タスクのフェッチする
-      // （フェッチされたデータはキャッシュハンドラの output によってストリームに流され、
-      // 下の _onData が起動する）
-      final Result<void, Exception> result =
-          await _repository.fetchMonthlyTasks(targetMonth: targetMonth);
-      switch (result) {
-        // region
-        case Success():
-          break;
+      final Result<bool, Exception> outputResult =
+          await _repository.outputCurrentMonthlyCache(
+        targetMonth: targetMonth,
+      );
+      switch (outputResult) {
+        case Success(value: final didOutput):
+          if (didOutput) {
+            // キャッシュにあった場合はこちらの処理は終了
+          }
+          // キャッシュになかった場合
+          else {
+            // 対象月の月次タスクのフェッチする
+            final Result<ETaskListSnapshot<EMonthlyTask>, Exception> fetched =
+                await _repository.fetchMonthlyTasks(targetMonth: targetMonth);
+            switch (fetched) {
+              // region
+              case Success(value: final eTaskListSnapshot):
+                final eTaskList = eTaskListSnapshot.data;
+                // フェッチしたデータをキャッシュする
+                final Result<void, Exception> cachingResult =
+                    await _repository.cacheTaskChanges(eTaskList.pass());
+                switch(cachingResult){
+                // region
+                  case Success():
+                    break;
+                  case Failure(
+                  exception: final Exception exc,
+                  methodName: final String? methodName,
+                  ):
+                    final Exception fetchExc = fetchError(methodName: methodName);
+                    throw Exception("$exc\n$fetchExc");
+                // endregion
+                }
+              case Failure(
+                  exception: final Exception exc,
+                  methodName: final String? methodName,
+                ):
+                final Exception fetchExc = fetchError(methodName: methodName);
+                throw Exception("$exc\n$fetchExc");
+              // endregion
+            }
+          }
         case Failure(
-            exception: final Exception exc,
-            methodName: final String? methodName,
-          ):
+        exception: final Exception exc,
+        methodName: final String? methodName,
+        ):
           final Exception fetchExc = fetchError(methodName: methodName);
           throw Exception("$exc\n$fetchExc");
-        // endregion
       }
     } catch (e, st) {
       rethrow;
@@ -133,11 +165,11 @@ class WatchMonthlyTasksInteractor
         try {
           // 各データ
           final Map<Month, OutputTaskList<OMonthlyTask>> outputTaskListMap =
-          newDataMap.map(
-                (month, streamTaskList) {
+              newDataMap.map(
+            (month, streamTaskList) {
               // ストリームデータ → OutputData の変換をプライベートメソッドで実行する
               final OutputTaskList<OMonthlyTask> outputTaskList =
-              _convertStreamDataToOTaskList(streamTaskList.pass());
+                  _convertStreamDataToOTaskList(streamTaskList.pass());
               return MapEntry(
                 month,
                 outputTaskList,
@@ -154,8 +186,8 @@ class WatchMonthlyTasksInteractor
   /// ストリームのタスクリストを、OutputData の [TaskList] に変換する
   /// プライベートメソッド
   OutputTaskList<OMonthlyTask> _convertStreamDataToOTaskList(
-      StreamTaskListSnapshot<EMonthlyTask> streamTaskList,
-      )
+    StreamTaskListSnapshot<EMonthlyTask> streamTaskList,
+  )
   // 折りたたみ用
   {
     // ストリームデータ → エンティティの変換をプライベートメソッドで実行する
@@ -167,8 +199,8 @@ class WatchMonthlyTasksInteractor
 
   /// ETaskList のロジックを使ってタスクの配置を調整する
   ETaskList<EMonthlyTask> _convertStreamDataToEntity(
-      StreamTaskListSnapshot<EMonthlyTask> streamTaskList,
-      )
+    StreamTaskListSnapshot<EMonthlyTask> streamTaskList,
+  )
   // 折りたたみ用
   {
     final List<EMonthlyTask> taskListTemp = streamTaskList.data.toValueList(
@@ -180,8 +212,8 @@ class WatchMonthlyTasksInteractor
 
   /// データを反映させるプライベートメソッド
   Future<void> _publishMonthlyTasks(
-      Map<Month, OutputTaskList<OMonthlyTask>> newDataMap,
-      ) async =>
+    Map<Month, OutputTaskList<OMonthlyTask>> newDataMap,
+  ) async =>
       await _monthlyTasksPresenter.present(
         MonthlyTaskOutputData(newDataMap),
       );

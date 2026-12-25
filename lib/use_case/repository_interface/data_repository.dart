@@ -14,8 +14,36 @@ abstract class DataRepository {
   /// ラベルデータをフェッチするメソッド
   Future<Result<LabelList<ELabel>, Exception>> fetchLabel();
 
+  /// その時点でキャッシュされている対象 [targetDate] の日次タスクの出力を呼び出す
+  ///
+  /// 出力を呼び出した場合は `true` を、キャッシュされていない場合は `false` を返す。
+  Future<Result<bool, Exception>> outputCurrentDailyCache({
+    required Date targetDate,
+  });
+
+  /// その時点でキャッシュされている対象 [targetDate] の週次タスクの出力を呼び出す
+  ///
+  /// 出力を呼び出した場合は `true` を、キャッシュされていない場合は `false` を返す。
+  Future<Result<bool, Exception>> outputCurrentWeeklyCache({
+    required Date targetDate,
+  });
+
+  /// その時点でキャッシュされている対象 [targetMonth] の月次タスクの出力を呼び出す
+  ///
+  /// 出力を呼び出した場合は `true` を、キャッシュされていない場合は `false` を返す。
+  Future<Result<bool, Exception>> outputCurrentMonthlyCache({
+    required Month targetMonth,
+  });
+
+  /// その時点でキャッシュされている対象 [targetYear] の年次タスクの出力を呼び出す
+  ///
+  /// 出力を呼び出した場合は `true` を、キャッシュされていない場合は `false` を返す。
+  Future<Result<bool, Exception>> outputCurrentYearlyCache({
+    required int targetYear,
+  });
+
   /// 指定日付の日単位タスクをフェッチするメソッド
-  Future<Result<void, Exception>> fetchDailyTasks({
+  Future<Result<ETaskListSnapshot<EDailyTask>, Exception>> fetchDailyTasks({
     required Date targetDate,
   });
 
@@ -25,17 +53,17 @@ abstract class DataRepository {
   ///
   /// 基本はキャッシュを参照するが、参照したい日付がキャッシュにない場合にこのメソッドを
   /// 呼び出す。
-  Future<Result<void, Exception>> fetchWeeklyTasks({
+  Future<Result<ETaskListSnapshot<EWeeklyTask>, Exception>> fetchWeeklyTasks({
     required Date targetDate,
   });
 
   /// 指定月の月単位タスクをフェッチするメソッド
-  Future<Result<void, Exception>> fetchMonthlyTasks({
+  Future<Result<ETaskListSnapshot<EMonthlyTask>, Exception>> fetchMonthlyTasks({
     required Month targetMonth,
   });
 
   /// 指定年の月単位タスクをフェッチするメソッド
-  Future<Result<void, Exception>> fetchYearlyTasks({
+  Future<Result<ETaskListSnapshot<EYearlyTask>, Exception>> fetchYearlyTasks({
     required int targetYear,
   });
 
@@ -49,12 +77,19 @@ abstract class DataRepository {
     required ETaskListSnapshot updatingETaskList,
   });
 
-  /// 週タスク固有の情報変更保存メソッド
+  /// 変更をキャッシュするプライベートメソッド
   ///
-  /// `ListEntry<EWeeklyTask>` の可変長リストを渡す
-  Future<Result<void, Exception>> saveWeeklyTaskChanges({
-    required WeeklyTaskList<EWeeklyTask> updatingETaskList,
-  });
+  /// [parameterList] のインデックスに対応した場所にキャッシュされる。
+  ///
+  /// 変更の反映の完了まで await する。
+  Future<Result<void, Exception>> cacheTaskChanges(ETaskListSnapshot updatingETaskList);
+
+  // /// 週タスク固有の情報変更保存メソッド
+  // ///
+  // /// `ListEntry<EWeeklyTask>` の可変長リストを渡す
+  // Future<Result<void, Exception>> saveWeeklyTaskChanges({
+  //   required WeeklyTaskList<EWeeklyTask> updatingETaskList,
+  // });
 
   /// 週単位タスクの firstDate を書き換えるメソッド
   Future<Result<void, Exception>> updateWeeklyTasksFirstDate({

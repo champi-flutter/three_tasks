@@ -69,6 +69,9 @@ class QToETask {
       review: yearlyTask.review,
     );
   }
+
+  QToETask._();
+
 //
 // /// [TaskUpdateParameter] から [ETask] に変換する
 // static ETask newETask(TaskUpdateParameter updater) {

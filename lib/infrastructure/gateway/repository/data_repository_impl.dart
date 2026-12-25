@@ -26,6 +26,7 @@ import 'package:three_tasks/infrastructure/gateway/dto/q_label/converter/e_to_q_
 import 'package:three_tasks/infrastructure/gateway/dto/q_label/q_label.dart';
 import 'package:three_tasks/infrastructure/gateway/dto/q_setting/q_page_setting.dart';
 import 'package:three_tasks/infrastructure/gateway/dto/q_task/converter/e_to_q_task.dart';
+import 'package:three_tasks/infrastructure/gateway/dto/q_task/converter/q_to_e_task.dart';
 import 'package:three_tasks/infrastructure/gateway/dto/q_task/converter/unload_from_q_task.dart';
 import 'package:three_tasks/infrastructure/gateway/dto/q_task/q_task.dart';
 import 'package:three_tasks/infrastructure/gateway/dto/q_task/q_task_list.dart';
@@ -144,131 +145,171 @@ class DataRepositoryImpl
     }
   }
 
-  /// 日単位タスクフェッチメソッド
-  ///  - [DailyTasksCacheHandler] にすでにキャッシュされている分を確認する
-  ///  - キャッシュにない分のデータを [DataSource] から取得する
-  ///  - 取得した分のデータを加えたキャッシュを更新する
+  /// その時点でキャッシュされている対象 [targetDate] の日次タスクの出力を呼び出す
   ///
+  /// 出力を呼び出した場合は `true` を、キャッシュされていない場合は `false` を返す。
   @override
-  Future<Result<void, Exception>> fetchDailyTasks({
+  Future<Result<bool, Exception>> outputCurrentDailyCache({
     required Date targetDate,
   })
   // 折りたたみ用
   async {
     try {
+      // region 例外処理
       // targetDate のデータがキャッシュに存在するかどうかを取得する
       final bool isCached = _dailyTasksCacheHandler.containsKey(targetDate);
 
       // キャッシュに存在する場合、その状態で output を呼び出す
       if (isCached) {
         await _dailyTasksCacheHandler.outputCurrentCache();
-        return Success(null);
+        return Success(true);
       }
-      // そうでない場合
+      // キャッシュに targetMonth のデータが存在しない場合
       else {
-        // 日付を指定して日単位タスクをフェッチ
-        final Result<QTaskList<QDailyTask>, Exception> result =
-            await _dataSource.getDailyTasksByDate(
-          targetDateInt: targetDate.toIntIdentifier(),
-        );
+        return Success(false);
+      }
+      // endregion
+    } catch (e, st) {
+      return Failure(Exception("$e\n$st"),
+          methodName: "outputCurrentDailyCache");
+    }
+  }
 
-        // 取得した分のデータを加えたキャッシュを更新する
-        switch (result) {
-          // region
-          case Success(
-              value: final QTaskList<QDailyTask> resultList,
-              methodName: final String? methodName,
-            ):
-            // DailyTasksCacheHandler.update の valueMap に当てはめる Map
-            final Map<int, DataEntry<int, CDailyTask>> valueMap = {};
+  /// その時点でキャッシュされている対象 [targetDate] の週次タスクの出力を呼び出す
+  ///
+  /// 出力を呼び出した場合は `true` を、キャッシュされていない場合は `false` を返す。
+  @override
+  Future<Result<bool, Exception>> outputCurrentWeeklyCache({
+    required Date targetDate,
+  })
+  // 折りたたみ用
+  async {
+    try {
+      // region 例外処理
+      // targetDate のデータがキャッシュに存在するかどうかを取得する
+      final bool isCached = _weeklyTasksCacheHandler.containsKey(targetDate);
 
-            // データがまだなかった場合（キャッシュにもDBにもデータがなかった場合）
-            if (resultList.isEmpty) {
-              // 新しい日付の枠（空のタスク）を作って、受け取る
-              final Result<TaskList<QDailyTask>, Exception> newDateData =
-                  await _createDailyTaskRecord(targetDate: targetDate);
+      // キャッシュに存在する場合、その状態で output を呼び出す
+      if (isCached) {
+        await _weeklyTasksCacheHandler.outputCurrentCache();
+        return Success(true);
+      }
+      // キャッシュに targetMonth のデータが存在しない場合
+      else {
+        return Success(false);
+      }
+      // endregion
+    } catch (e, st) {
+      return Failure(Exception("$e\n$st"),
+          methodName: "outputCurrentWeeklyCache");
+    }
+  }
 
-              // 正常にフェッチできた場合、新しい日付の枠に作った空のタスクをストリームに流す
-              switch (newDateData) {
-                // region
-                case Success(
-                    value: final TaskList<QDailyTask> newDateRecord,
-                  ):
-                  // valueMap に 3 つの枠の情報を組み込む
-                  for (final qTaskEntry in newDateRecord) {
-                    final int index = qTaskEntry.index;
-                    final targetQTask = qTaskEntry.value;
-                    // List<QDailyTask> を DataEntry<int, CDailyTask> に変換する
-                    valueMap[index] = DataEntry<int, CDailyTask>(
-                      id: targetQTask.id,
-                      value: CDailyTask(
-                        title: targetQTask.title,
-                        date: targetQTask.dateInt.toDate(),
-                        id: targetQTask.id,
-                        isChecked: targetQTask.isChecked,
-                        labelId: targetQTask.labelId,
-                        review: targetQTask.review,
-                      ),
-                    );
-                  }
-                case Failure(
-                    exception: final Exception exc,
-                  ):
-                  throw exc;
-                // endregion
-              }
+  /// その時点でキャッシュされている対象 [targetMonth] の月次タスクの出力を呼び出す
+  ///
+  /// 出力を呼び出した場合は `true` を、キャッシュされていない場合は `false` を返す。
+  @override
+  Future<Result<bool, Exception>> outputCurrentMonthlyCache({
+    required Month targetMonth,
+  })
+  // 折りたたみ用
+  async {
+    try {
+      // region 例外処理
+      // targetDate のデータがキャッシュに存在するかどうかを取得する
+      final bool isCached = _monthlyTasksCacheHandler.containsKey(targetMonth);
+
+      // キャッシュに存在する場合、その状態で output を呼び出す
+      if (isCached) {
+        await _monthlyTasksCacheHandler.outputCurrentCache();
+        return Success(true);
+      }
+      // キャッシュに targetMonth のデータが存在しない場合
+      else {
+        return Success(false);
+      }
+      // endregion
+    } catch (e, st) {
+      return Failure(Exception("$e\n$st"),
+          methodName: "outputCurrentMonthlyCache");
+    }
+  }
+
+  /// その時点でキャッシュされている対象 [targetYear] の年次タスクの出力を呼び出す
+  ///
+  /// 出力を呼び出した場合は `true` を、キャッシュされていない場合は `false` を返す。
+  @override
+  Future<Result<bool, Exception>> outputCurrentYearlyCache({
+    required int targetYear,
+  })
+  // 折りたたみ用
+  async {
+    try {
+      // region 例外処理
+      // targetDate のデータがキャッシュに存在するかどうかを取得する
+      final bool isCached = _yearlyTasksCacheHandler.containsKey(targetYear);
+
+      // キャッシュに存在する場合、その状態で output を呼び出す
+      if (isCached) {
+        await _yearlyTasksCacheHandler.outputCurrentCache();
+        return Success(true);
+      }
+      // キャッシュに targetMonth のデータが存在しない場合
+      else {
+        return Success(false);
+      }
+      // endregion
+    } catch (e, st) {
+      return Failure(Exception("$e\n$st"),
+          methodName: "outputCurrentYearlyCache");
+    }
+  }
+
+  /// 日単位タスクフェッチメソッド
+  ///  - [DailyTasksCacheHandler] にすでにキャッシュされている分を確認する
+  ///  - キャッシュにない分のデータを [DataSource] から取得する
+  ///  - 取得した分のデータを加えたキャッシュを更新する
+  ///
+  @override
+  Future<Result<ETaskListSnapshot<EDailyTask>, Exception>> fetchDailyTasks({
+    required Date targetDate,
+  })
+  // 折りたたみ用
+  async {
+    try {
+      // 日付を指定して日単位タスクをフェッチ
+      final Result<QueryTaskList<QDailyTask>, Exception> queried =
+          await _dataSource.getDailyTasksByDate(
+        targetDateInt: targetDate.toIntIdentifier(),
+      );
+
+      // 取得した分のデータをエンティティとして返す
+      switch (queried) {
+        // region switch (queried)
+        case Success(value: final _queryTaskList):
+          QueryTaskList<QDailyTask> appliedQueryTaskList = _queryTaskList;
+          // タスクがデータソースに存在した場合はそれを返し、
+          // 存在しなかった場合は新規作成を実行する
+          if (_queryTaskList.isEmpty) {
+            // 新しい日付の枠（空のタスク）を作って、受け取る
+            final Result<QueryTaskListSnapshot<QDailyTask>, Exception> created =
+                await _createDailyTaskRecord(targetDate: targetDate);
+            switch (created) {
+              case Success(value: final createdTaskListSnapshot):
+                // 参照を再代入する
+                appliedQueryTaskList = createdTaskListSnapshot.data;
+              case Failure(exception: final Exception exc):
+                throw exc;
             }
-            // データソースにあったデータをキャッシュする
-            else {
-              // 要素数が 3 以外の場合はエラー
-              if (resultList.length != 3) {
-                final Exception queryExc = queryError(methodName: methodName);
-                throw Exception(
-                  "$queryExc\nデータの数が不適当です。（resultList.length = ${resultList.length}）",
-                );
-              }
-              // 要素数が 3 であることを確認したら
-              else {
-                // valueMap に 3 つのタスクの情報を組み込む
-                for (int i = 0; i < 3; i++) {
-                  // null でない要素が 3 つあることが確認済み
-                  final targetQTask = resultList[i]!;
-                  // List<QDailyTask> を DataEntry<int, EDailyTask> に変換
-                  // する拡張メソッドを用いる
-                  valueMap[i] = DataEntry<int, CDailyTask>(
-                    id: targetQTask.id,
-                    value: CDailyTask(
-                      title: targetQTask.title,
-                      date: targetQTask.dateInt.toDate(),
-                      id: targetQTask.id,
-                      isChecked: targetQTask.isChecked,
-                      labelId: targetQTask.labelId,
-                      review: targetQTask.review,
-                    ),
+          }
+          final ETaskList<EDailyTask> eTaskList =
+              appliedQueryTaskList.mapValues(QToETask.toEDailyTask).toListAs(
+                    (iterable) => iterable.toETaskList(),
                   );
-                }
-              }
-            }
-            if (valueMap.isNotEmpty) {
-              // キャッシュを更新する
-              await _dailyTasksCacheHandler.update(
-                key: targetDate,
-                valueMap: valueMap,
-              );
-              return Success(null);
-            } else {
-              throw StateError(
-                "[DataRepository.fetchDailyTasks] valueMap に情報が組み込まれていません。",
-              );
-            }
-          case Failure(
-              exception: final Exception exc,
-              methodName: final String? methodName,
-            ):
-            final Exception queryExc = queryError(methodName: methodName);
-            throw Exception("$exc\n$queryExc");
-          // endregion
-        }
+          return Success(eTaskList.pass());
+        case Failure(exception: final Exception exc):
+          throw exc;
+        // endregion
       }
     } catch (e, st) {
       return Failure(Exception("$e\n$st"), methodName: "fetchDailyTasks");
@@ -299,7 +340,7 @@ class DataRepositoryImpl
           .toList();
 
       // キャッシュにない分の週単位タスクをデータソースから取得する
-      final Result<QTaskList<QWeeklyTask>, Exception> result =
+      final Result<QueryTaskList<QWeeklyTask>, Exception> result =
           await _dataSource.getWeeklyTasksByDate(
         targetDate: targetDate,
         exclusionDiffs: exclusionDiffs,
@@ -308,7 +349,7 @@ class DataRepositoryImpl
       // 取得した分のデータを加えたキャッシュを更新する
       switch (result) {
         // region
-        case Success(value: final QTaskList<QWeeklyTask> successList):
+        case Success(value: final QueryTaskList<QWeeklyTask> successList):
           // キャッシュハンドラに渡す Map （UniqueWeek に対応する DataEntry を格納する）
           final Map<UniqueWeek, List<DataEntry<int, CWeeklyTask>>> updateMap =
               {};
@@ -370,124 +411,45 @@ class DataRepositoryImpl
 
   /// 指定月の月単位タスクをフェッチするメソッド
   @override
-  Future<Result<void, Exception>> fetchMonthlyTasks({
+  Future<Result<ETaskListSnapshot<EMonthlyTask>, Exception>> fetchMonthlyTasks({
     required Month targetMonth,
   })
   // 折りたたみ用
   async {
     try {
-      // targetMonth のデータがキャッシュに存在するかどうかを取得する
-      final bool isCached = _monthlyTasksCacheHandler.containsKey(targetMonth);
+      // 月を指定して、データソースから月単位タスクを取得する
+      final Result<QueryTaskList<QMonthlyTask>, Exception> queried =
+          await _dataSource.getMonthlyTasks(
+        targetMonthInt: targetMonth.toIntIdentifier(),
+      );
 
-      // キャッシュに存在する場合、その状態で output を呼び出す
-      if (isCached) {
-        await _monthlyTasksCacheHandler.outputCurrentCache();
-        return Success(null);
-      }
-      // そうでない場合
-      else {
-        // 月を指定して月単位タスクをフェッチ
-        final Result<QTaskList<QMonthlyTask>, Exception> result =
-            await _dataSource.getMonthlyTasks(
-          targetMonthInt: targetMonth.toIntIdentifier(),
-        );
-
-        // 取得した分のデータを加えたキャッシュを更新する
-        switch (result) {
-          // region
-          case Success(
-              value: final QTaskList<QMonthlyTask> resultList,
-              methodName: final String? methodName,
-            ):
-            // MonthlyTasksCacheHandler.update の valueMap に当てはめる Map
-            final Map<int, DataEntry<int, CMonthlyTask>> valueMap = {};
-
-            // データがまだなかった場合（キャッシュにもDBにもデータがなかった場合）
-            if (resultList.isEmpty) {
-              // 新しい日付の枠（空のタスク）を作って、受け取る
-              final Result<TaskList<QMonthlyTask>, Exception> newDateData =
-                  await _createMonthlyTaskRecord(targetMonth: targetMonth);
-
-              // 正常にフェッチできた場合、新しい日付の枠に作った空のタスクをストリームに流す
-              switch (newDateData) {
-                // region
-                case Success(
-                    value: final TaskList<QMonthlyTask> newDateRecord,
-                  ):
-                  // valueMap に 3 つの枠の情報を組み込む
-                  for (final qTaskEntry in newDateRecord) {
-                    final int index = qTaskEntry.index;
-                    final targetQTask = qTaskEntry.value;
-                    // List<QMonthlyTask> を DataEntry<int, CMonthlyTask> に変換する
-                    valueMap[index] = DataEntry<int, CMonthlyTask>(
-                      id: targetQTask.id,
-                      value: CMonthlyTask(
-                        title: targetQTask.title,
-                        month: targetQTask.monthInt.toMonth(),
-                        id: targetQTask.id,
-                        isChecked: targetQTask.isChecked,
-                        labelId: targetQTask.labelId,
-                        review: targetQTask.review,
-                      ),
-                    );
-                  }
-                case Failure(
-                    exception: final Exception exc,
-                  ):
-                  throw exc;
-                // endregion
-              }
+      // 取得した分のデータをエンティティとして返す
+      switch (queried) {
+      // region switch (queried)
+        case Success(value: final _queryTaskList):
+          QueryTaskList<QMonthlyTask> appliedQueryTaskList = _queryTaskList;
+          // タスクがデータソースに存在した場合はそれを返し、
+          // 存在しなかった場合は新規作成を実行する
+          if (_queryTaskList.isEmpty) {
+            // 新しい月の枠（空のタスク）を作って、受け取る
+            final Result<QueryTaskListSnapshot<QMonthlyTask>, Exception> created =
+            await _createMonthlyTaskRecord(targetMonth: targetMonth);
+            switch (created) {
+              case Success(value: final createdTaskListSnapshot):
+              // 参照を再代入する
+                appliedQueryTaskList = createdTaskListSnapshot.data;
+              case Failure(exception: final Exception exc):
+                throw exc;
             }
-            // データソースにあったデータをキャッシュする
-            else {
-              // 要素数が 3 以外の場合はエラー
-              if (resultList.length != 3) {
-                final Exception queryExc = queryError(methodName: methodName);
-                throw Exception(
-                  "$queryExc\nデータの数が不適当です。（resultList.length = ${resultList.length}）",
-                );
-              }
-              // 要素数が 3 であることを確認したら
-              else {
-                // valueMap に 3 つのタスクの情報を組み込む
-                for (int i = 0; i < 3; i++) {
-                  final targetQTask = resultList[i];
-                  // List<QMonthlyTask> を DataEntry<int, EMonthlyTask> に変換
-                  // する拡張メソッドを用いる
-                  valueMap[i] = DataEntry<int, CMonthlyTask>(
-                    id: targetQTask.id,
-                    value: CMonthlyTask(
-                      title: targetQTask.title,
-                      month: targetQTask.monthInt.toMonth(),
-                      id: targetQTask.id,
-                      isChecked: targetQTask.isChecked,
-                      labelId: targetQTask.labelId,
-                      review: targetQTask.review,
-                    ),
-                  );
-                }
-              }
-            }
-            if (valueMap.isNotEmpty) {
-              // キャッシュを更新する
-              await _monthlyTasksCacheHandler.update(
-                key: targetMonth,
-                valueMap: valueMap,
-              );
-              return Success(null);
-            } else {
-              throw StateError(
-                "valueMap に情報が組み込まれていません。（DataRepository.fetchMonthlyTasks）",
-              );
-            }
-          case Failure(
-              exception: final Exception exc,
-              methodName: final String? methodName,
-            ):
-            final Exception queryExc = queryError(methodName: methodName);
-            throw Exception("$exc\n$queryExc");
-          // endregion
-        }
+          }
+          final ETaskList<EMonthlyTask> eTaskList =
+          appliedQueryTaskList.mapValues(QToETask.toEMonthlyTask).toListAs(
+                (iterable) => iterable.toETaskList(),
+          );
+          return Success(eTaskList.pass());
+        case Failure(exception: final Exception exc):
+          throw exc;
+      // endregion
       }
     } catch (e, st) {
       return Failure(Exception("$e\n$st"), methodName: "fetchMonthlyTasks");
@@ -496,124 +458,45 @@ class DataRepositoryImpl
 
   /// 指定年の月単位タスクをフェッチするメソッド
   @override
-  Future<Result<void, Exception>> fetchYearlyTasks({
+  Future<Result<ETaskListSnapshot<EYearlyTask>, Exception>> fetchYearlyTasks({
     required int targetYear,
   })
   // 折りたたみ用
   async {
     try {
-      // targetYear のデータがキャッシュに存在するかどうかを取得する
-      final bool isCached = _yearlyTasksCacheHandler.containsKey(targetYear);
+      // 月を指定して年単位タスクをフェッチ
+      final Result<QueryTaskList<QYearlyTask>, Exception> queried =
+          await _dataSource.getYearlyTasks(
+        targetYear: targetYear,
+      );
 
-      // キャッシュに存在する場合、その状態で output を呼び出す
-      if (isCached) {
-        await _yearlyTasksCacheHandler.outputCurrentCache();
-        return Success(null);
-      }
-      // そうでない場合
-      else {
-        // 月を指定して年単位タスクをフェッチ
-        final Result<QTaskList<QYearlyTask>, Exception> result =
-            await _dataSource.getYearlyTasks(
-          targetYear: targetYear,
-        );
-
-        // 取得した分のデータを加えたキャッシュを更新する
-        switch (result) {
-          // region
-          case Success(
-              value: final QTaskList<QYearlyTask> resultList,
-              methodName: final String? methodName,
-            ):
-            // YearlyTasksCacheHandler.update の valueMap に当てはめる Map
-            final Map<int, DataEntry<int, CYearlyTask>> valueMap = {};
-
-            // データがまだなかった場合（キャッシュにもDBにもデータがなかった場合）
-            if (resultList.isEmpty) {
-              // 新しい日付の枠（空のタスク）を作って、受け取る
-              final Result<TaskList<QYearlyTask>, Exception> newDateData =
-                  await _createYearlyTaskRecord(targetYear: targetYear);
-
-              // 正常にフェッチできた場合、新しい日付の枠に作った空のタスクをストリームに流す
-              switch (newDateData) {
-                // region
-                case Success(
-                    value: final TaskList<QYearlyTask> newDateRecord,
-                  ):
-                  // valueMap に 3 つの枠の情報を組み込む
-                  for (final qTaskEntry in newDateRecord) {
-                    final int index = qTaskEntry.index;
-                    final targetQTask = qTaskEntry.value;
-                    // List<QYearlyTask> を DataEntry<int, CYearlyTask> に変換する
-                    valueMap[index] = DataEntry<int, CYearlyTask>(
-                      id: targetQTask.id,
-                      value: CYearlyTask(
-                        title: targetQTask.title,
-                        year: targetQTask.year,
-                        id: targetQTask.id,
-                        isChecked: targetQTask.isChecked,
-                        labelId: targetQTask.labelId,
-                        review: targetQTask.review,
-                      ),
-                    );
-                  }
-                case Failure(
-                    exception: final Exception exc,
-                  ):
-                  throw exc;
-                // endregion
-              }
+      // 取得した分のデータをエンティティとして返す
+      switch (queried) {
+      // region switch (queried)
+        case Success(value: final _queryTaskList):
+          QueryTaskList<QYearlyTask> appliedQueryTaskList = _queryTaskList;
+          // タスクがデータソースに存在した場合はそれを返し、
+          // 存在しなかった場合は新規作成を実行する
+          if (_queryTaskList.isEmpty) {
+            // 新しい年の枠（空のタスク）を作って、受け取る
+            final Result<QueryTaskListSnapshot<QYearlyTask>, Exception> created =
+            await _createYearlyTaskRecord(targetYear: targetYear);
+            switch (created) {
+              case Success(value: final createdTaskListSnapshot):
+              // 参照を再代入する
+                appliedQueryTaskList = createdTaskListSnapshot.data;
+              case Failure(exception: final Exception exc):
+                throw exc;
             }
-            // データソースにあったデータをキャッシュする
-            else {
-              // 要素数が 3 以外の場合はエラー
-              if (resultList.length != 3) {
-                final Exception queryExc = queryError(methodName: methodName);
-                throw Exception(
-                  "$queryExc\nデータの数が不適当です。（resultList.length = ${resultList.length}）",
-                );
-              }
-              // 要素数が 3 であることを確認したら
-              else {
-                // valueMap に 3 つのタスクの情報を組み込む
-                for (int i = 0; i < 3; i++) {
-                  final targetQTask = resultList[i];
-                  // List<QYearlyTask> を DataEntry<int, EYearlyTask> に変換
-                  // する拡張メソッドを用いる
-                  valueMap[i] = DataEntry<int, CYearlyTask>(
-                    id: targetQTask.id,
-                    value: CYearlyTask(
-                      title: targetQTask.title,
-                      year: targetQTask.year,
-                      id: targetQTask.id,
-                      isChecked: targetQTask.isChecked,
-                      labelId: targetQTask.labelId,
-                      review: targetQTask.review,
-                    ),
-                  );
-                }
-              }
-            }
-            if (valueMap.isNotEmpty) {
-              // キャッシュを更新する
-              await _yearlyTasksCacheHandler.update(
-                key: targetYear,
-                valueMap: valueMap,
-              );
-              return Success(null);
-            } else {
-              throw StateError(
-                "valueMap に情報が組み込まれていません。（DataRepository.fetchYearlyTasks）",
-              );
-            }
-          case Failure(
-              exception: final Exception exc,
-              methodName: final String? methodName,
-            ):
-            final Exception queryExc = queryError(methodName: methodName);
-            throw Exception("$exc\n$queryExc");
-          // endregion
-        }
+          }
+          final ETaskList<EYearlyTask> eTaskList =
+          appliedQueryTaskList.mapValues(QToETask.toEYearlyTask).toListAs(
+                (iterable) => iterable.toETaskList(),
+          );
+          return Success(eTaskList.pass());
+        case Failure(exception: final Exception exc):
+          throw exc;
+      // endregion
       }
     } catch (e, st) {
       return Failure(Exception("$e\n$st"), methodName: "fetchYearlyTasks");
@@ -688,13 +571,14 @@ class DataRepositoryImpl
   // todo 書き換え
 
   /// 日単位タスクの新しい日付の枠を作成するメソッド
-  Future<Result<TaskList<QDailyTask>, Exception>> _createDailyTaskRecord({
+  Future<Result<QueryTaskListSnapshot<QDailyTask>, Exception>>
+      _createDailyTaskRecord({
     required Date targetDate,
   })
   // 折りたたみ用
   async {
     // データソースに新しい日付の枠（レコード）の作成を要求する
-    final Result<TaskList<QDailyTask>, Exception> result =
+    final Result<QueryTaskList<QDailyTask>, Exception> result =
         await _dataSource.createDailyTaskRecord(
       targetDateInt: targetDate.toIntIdentifier(),
     );
@@ -714,13 +598,14 @@ class DataRepositoryImpl
   }
 
   /// 月単位タスクの新しい日付の枠を作成するメソッド
-  Future<Result<TaskList<QMonthlyTask>, Exception>> _createMonthlyTaskRecord({
+  Future<Result<QueryTaskListSnapshot<QMonthlyTask>, Exception>>
+      _createMonthlyTaskRecord({
     required Month targetMonth,
   })
   // 折りたたみ用
   async {
     // データソースに新しい月の枠（レコード）の作成を要求する
-    final Result<TaskList<QMonthlyTask>, Exception> result =
+    final Result<QueryTaskList<QMonthlyTask>, Exception> result =
         await _dataSource.createMonthlyTaskRecord(
       targetMonthInt: targetMonth.toIntIdentifier(),
     );
@@ -740,7 +625,8 @@ class DataRepositoryImpl
   }
 
   /// 年単位タスクの新しい日付の枠を作成するメソッド
-  Future<Result<TaskList<QYearlyTask>, Exception>> _createYearlyTaskRecord({
+  Future<Result<QueryTaskListSnapshot<QYearlyTask>, Exception>>
+      _createYearlyTaskRecord({
     required int targetYear,
   })
   // 折りたたみ用
@@ -804,7 +690,7 @@ class DataRepositoryImpl
     switch (result) {
       case Success():
         // 反映完了まで await
-        await _cacheChanges(updatingETaskList);
+        await _cacheTaskChanges(updatingETaskList.pass());
         return Success(null);
       case Failure(
           exception: final Exception exc,
@@ -815,53 +701,52 @@ class DataRepositoryImpl
     }
   }
 
-  /// 週タスク固有の情報変更保存メソッド
-  ///
-  /// `ListEntry<EWeeklyTask>` の可変長リストを渡す
-  @override
-  Future<Result<void, Exception>> saveWeeklyTaskChanges({
-    required WeeklyTaskList<EWeeklyTask> updatingETaskList,
-  })
-  // 折りたたみ用
-  async {
-    // placeholder2 に値が入った場合は、新しくレコードを追加する
-    final applied = await _applyPlaceholder2(
-      eTaskList: updatingETaskList,
-    );
-    switch (applied) {
-      // region
-      case Success(value: final WeeklyTaskList<EWeeklyTask> adaptedETaskList):
-        // 適応後の Entity のリストを保存用 DTO のリストに変換する
-        final List<QWeeklyTask> qTaskList = adaptedETaskList
-            .map<QWeeklyTask>(
-                (taskEntry) => EToQTask.toQWeeklyTask(taskEntry.value))
-            .toList();
-        // データソースに保存する
-        final Result<void, Exception> result =
-            await _dataSource.saveTaskChanges(
-          // TaskList から普通の List に変換してから渡す
-          newTaskList: qTaskList,
-        );
-        // 保存が成功した場合に、キャッシュを更新する
-        switch (result) {
-          case Success():
-            // 反映完了まで await
-            await _cacheChanges(updatingETaskList);
-            return Success(null);
-          case Failure(
-              exception: final Exception exc,
-              methodName: final String? methodName,
-            ):
-            final Exception queryExc = queryError(methodName: methodName);
-            return Failure(Exception("$exc\n$queryExc"));
-        }
-      case Failure(
-          exception: final Exception exc,
-        ):
-        return Failure(Exception("$exc"));
-      // endregion
-    }
-  }
+  // /// 週タスク固有の情報変更保存メソッド
+  // ///
+  // /// `ListEntry<EWeeklyTask>` の可変長リストを渡す
+  // @override
+  // Future<Result<void, Exception>> saveWeeklyTaskChanges({
+  //   required WeeklyTaskList<EWeeklyTask> updatingETaskList,
+  // })
+  // // 折りたたみ用
+  // async {
+  //   // placeholder2 に値が入った場合は、新しくレコードを追加する
+  //   final applied = await _applyPlaceholder2(
+  //     eTaskList: updatingETaskList,
+  //   );
+  //   switch (applied) {
+  //     // region
+  //     case Success(value: final WeeklyTaskList<EWeeklyTask> adaptedETaskList):
+  //       // 適応後の Entity のリストを保存用 DTO のリストに変換する
+  //       final QueryTaskList<QWeeklyTask> queryTaskList = adaptedETaskList
+  //           .mapValues<QWeeklyTask>(EToQTask.toQWeeklyTask)
+  //           .toList();
+  //       // データソースに保存する
+  //       final Result<void, Exception> result =
+  //           await _dataSource.saveTaskListChanges(
+  //         // TaskList から普通の List に変換してから渡す
+  //         newTaskList: queryTaskList,
+  //       );
+  //       // 保存が成功した場合に、キャッシュを更新する
+  //       switch (result) {
+  //         case Success():
+  //           // 反映完了まで await
+  //           await _cacheTaskChanges(updatingETaskList);
+  //           return Success(null);
+  //         case Failure(
+  //             exception: final Exception exc,
+  //             methodName: final String? methodName,
+  //           ):
+  //           final Exception queryExc = queryError(methodName: methodName);
+  //           return Failure(Exception("$exc\n$queryExc"));
+  //       }
+  //     case Failure(
+  //         exception: final Exception exc,
+  //       ):
+  //       return Failure(Exception("$exc"));
+  //     // endregion
+  //   }
+  // }
 
   /// placeholder2 に入れられた値を反映し、更新されたタスクリストを返す
   Future<Result<WeeklyTaskList<EWeeklyTask>, Exception>> _applyPlaceholder2({
@@ -948,9 +833,11 @@ class DataRepositoryImpl
   /// [parameterList] のインデックスに対応した場所にキャッシュされる。
   ///
   /// 変更の反映の完了まで await する。
-  Future<void> _cacheChanges(ETaskListSnapshot updatingETaskList) {
+  @override
+  Future<Result<void, Exception>> cacheTaskChanges(
+      ETaskListSnapshot updatingETaskList) {
     final ETaskList unfreezedETaskList = updatingETaskList.data;
-    return _cacheChangesImpl(unfreezedETaskList);
+    return _cacheTaskChangesImpl(unfreezedETaskList);
   }
 
   /// 変更をキャッシュするプライベートメソッド
@@ -958,32 +845,38 @@ class DataRepositoryImpl
   /// [parameterList] のインデックスに対応した場所にキャッシュされる。
   ///
   /// 変更の反映の完了まで await する。
-  Future<void> _cacheChangesImpl(ETaskList updatingETaskList) async {
-    switch (updatingETaskList) {
-      // region switch
-      case ETaskList<EDailyTask> dailyETaskList:
-        // Date と日単位タスクリストデータ（ID と紐づけたタスクの情報）との Map
-        final Map<Date, ValueMap<int, CDailyTask>> dailyResultMap = {};
-        // ETaskList の各タスクの情報を dailyResultMap に当てはめる
-        for (final newETaskEntry in dailyETaskList.toEntryList()) {
-          // タスク情報を取得する
-          final EDailyTask targetETask = newETaskEntry.value;
-          final int targetId = targetETask.id;
-          final Date targetDate = targetETask.date;
-          // 対象日付の key のリストに ID と紐づけた日単位タスクの情報を追加する
-          dailyResultMap
-              .putIfAbsent(targetDate, () => ValueMap<int, CDailyTask>.init())
-              .add((id: targetId, value: EToCTask.toCDailyTask(targetETask)));
-        }
-        // すべての情報を dailyResultMap に組み込んでから、キャッシュハンドラの更新を呼び出す
-        await _dailyTasksCacheHandler.updateByMap(
-          updateInfo: dailyResultMap,
-        );
+  Future<Result<void, Exception>> _cacheTaskChangesImpl(
+      ETaskList updatingETaskList) async {
+    try {
+      switch (updatingETaskList) {
+        // region switch
+        case ETaskList<EDailyTask> dailyETaskList:
+          // Date と日単位タスクリストデータ（ID と紐づけたタスクの情報）との Map
+          final Map<Date, ValueMap<int, CDailyTask>> dailyResultMap = {};
+          // ETaskList の各タスクの情報を dailyResultMap に当てはめる
+          for (final newETaskEntry in dailyETaskList.toEntryList()) {
+            // タスク情報を取得する
+            final EDailyTask targetETask = newETaskEntry.value;
+            final int targetId = targetETask.id;
+            final Date targetDate = targetETask.date;
+            // 対象日付の key のリストに ID と紐づけた日単位タスクの情報を追加する
+            dailyResultMap
+                .putIfAbsent(targetDate, () => ValueMap<int, CDailyTask>.init())
+                .add((id: targetId, value: EToCTask.toCDailyTask(targetETask)));
+          }
+          // すべての情報を dailyResultMap に組み込んでから、キャッシュハンドラの更新を呼び出す
+          await _dailyTasksCacheHandler.updateByMap(
+            updateInfo: dailyResultMap,
+          );
 
-      case ETaskList<EWeeklyTask> weeklyETaskList:
-      case ETaskList<EMonthlyTask> monthlyETaskList:
-      case ETaskList<EYearlyTask> yearlyETaskList:
-      // endregion switch
+        case ETaskList<EWeeklyTask> weeklyETaskList:
+        case ETaskList<EMonthlyTask> monthlyETaskList:
+        case ETaskList<EYearlyTask> yearlyETaskList:
+        // endregion switch
+      }
+      return Success(null);
+    } catch (e, st) {
+      return Failure(Exception("$e\n$st"), methodName: "cacheTaskChanges");
     }
     //
     // // UniqueWeek と週単位タスクリストデータ（配置と DataEntry との Map ）との Map

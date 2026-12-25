@@ -5,9 +5,10 @@ import 'package:three_tasks/data_foundation/task_base/task_list.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:three_tasks/di/use_case_providers/use_case_providers.dart';
 import 'package:three_tasks/presentation/extended_foundation/weekly_lazy_map.dart';
-import 'package:three_tasks/presentation/presenter/weekly_tasks_presenter_impl.dart';
+import 'package:three_tasks/presentation/extended_foundation/weekly_lazy_view_state.dart';
 import 'package:three_tasks/presentation/view_state/v_task/task_list_view_state.dart';
 import 'package:three_tasks/presentation/view_state/v_task/v_task.dart';
+import 'package:three_tasks/presentation/view_state_updater/tasks_view_state_updater/tasks_view_state_updater.dart';
 import 'package:three_tasks/use_case/input_boundary/notify_access/notify_tasks_access_use_case.dart';
 import 'package:three_tasks/use_case/input_boundary/watch_tasks/watch_weekly_tasks_use_case.dart';
 import 'package:three_tasks/use_case/input_data/task_input_data/notify_tasks_access/notify_tasks_access_input_data.dart';
@@ -16,12 +17,12 @@ part 'weekly_tasks_view_state_notifier.g.dart';
 
 @riverpod
 class WeeklyTasksViewStateNotifier extends _$WeeklyTasksViewStateNotifier
-    with WeeklyTasksPresenterImpl {
+    implements WeeklyTasksViewStateUpdater {
   // todo 初期化
   @override
-  WeeklyLazyMap build() {
+  WeeklyLazyViewState build() {
     // ハンドラ（`_handleDayTasksUpdating`）が1回起動して初めて実際のデータが表示される
-    return WeeklyLazyMap(
+    return WeeklyLazyViewState(
       onAnyAccess: _onAccess,
       onNewAccess: _startWatching,
       placeholder: _placeholder,
@@ -49,6 +50,15 @@ class WeeklyTasksViewStateNotifier extends _$WeeklyTasksViewStateNotifier
       );
 
   /// 監視フローを開始する
+  ///
+  /// fixme 対象日付に対して複数の [UniqueWeek] ができるのは、
+  ///  1. 新しい週タスクを作成
+  ///  2. 週の開始日を変更
+  ///  3. もともとの週の開始日〜変更後の開始日までの日付からタスクがなくなる
+  ///  4. 履歴でそれらの日付の週タスクを参照すると、「新たな週」判定になる
+  ///  5. それによってできた週タスクの期間の一部が他の週タスクとかぶる
+  ///
+  /// というプロセスで発生するため、要修正。（2026/12/25）
   void _startWatching(Date targetDate) {
     // 未来の日付なら何もしない
     if (targetDate > today) {
@@ -81,7 +91,7 @@ class WeeklyTasksViewStateNotifier extends _$WeeklyTasksViewStateNotifier
   }
 
   /// 現時点での [date] を含む週タスクの [state]
-  TaskList<VWeeklyTask> getCurrentStateAt(Date date) => state[date].data;
+  TaskListViewState<VWeeklyTask> getCurrentStateAt(Date date) => state[date].data;
 }
 
 /// todo printメソッド [週タスクVM]

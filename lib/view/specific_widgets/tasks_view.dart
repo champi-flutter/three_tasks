@@ -12,6 +12,7 @@ import 'package:three_tasks/presentation/controller/dto/label_control_parameter/
 import 'package:three_tasks/presentation/controller/dto/task_control_parameter/task_control_parameter.dart';
 
 import 'package:three_tasks/presentation/view_state/v_label/v_label.dart';
+import 'package:three_tasks/presentation/view_state/v_task/task_list_view_state.dart';
 import 'package:three_tasks/presentation/view_state/v_task/v_task.dart';
 import 'package:three_tasks/view/specific_widgets/overlays/label_list_dialog/show_label_dialog.dart';
 
@@ -40,7 +41,7 @@ class TasksView extends ConsumerWidget {
   final Token scopeToken;
 
   /// タスクのリスト
-  final TaskList<VTask> taskState;
+  final TaskListViewState<VTask> taskState;
 
   /// 自動保存かどうか
   final bool willAutoSave;
@@ -58,26 +59,27 @@ class TasksView extends ConsumerWidget {
           Date? newStartOfWeeklyTask,
         }) {
           // 週タスクのみ専用のパラメータクラス（汎用パラメータクラスを継承）を使う
-          if(taskState.rec != TaskRec.week) {
+          if (taskState.rec != TaskRec.week) {
             return ref.read(tasksControllerProvider(scopeToken)).controlTask(
-              willAutoSave: willAutoSave,
-              currentState: taskState,
-              position: position,
-              newTitle: newTitle,
-              newChecked: newChecked,
-              newLabelId: newLabelId,
-            );
-          }
-          else {
-            return ref.read(weeklyTasksControllerProvider(scopeToken)).controlTask(
-              willAutoSave: willAutoSave,
-              currentState: taskState,
-              position: position,
-              newTitle: newTitle,
-              newChecked: newChecked,
-              newLabelId: newLabelId,
-              newFirstDate: newStartOfWeeklyTask,
-            );
+                  willAutoSave: willAutoSave,
+                  currentState: taskState.pass(),
+                  position: position,
+                  newTitle: newTitle,
+                  newChecked: newChecked,
+                  newLabelId: newLabelId,
+                );
+          } else {
+            return ref
+                .read(weeklyTasksControllerProvider(scopeToken))
+                .controlTask(
+                  willAutoSave: willAutoSave,
+                  currentState: taskState.pass(),
+                  position: position,
+                  newTitle: newTitle,
+                  newChecked: newChecked,
+                  newLabelId: newLabelId,
+                  newFirstDate: newStartOfWeeklyTask,
+                );
           }
         };
 
@@ -199,7 +201,9 @@ class _TaskField extends HookConsumerWidget {
 
     // タスクタイトル
     final String taskTitle = targetTask.title;
+
     // 入力欄からフォーカスが外れた際のコールバック
+    // fixme 週タスクの開始日の変更（2026/12/25）
     Future<void> _onUnfocused(String textSnapshot) async {
       _print(
         "フォーカスが解除された際に、そのときの入力値を保存",
@@ -261,6 +265,7 @@ class _CheckableTaskField extends HookConsumerWidget {
     String? newTitle,
     bool? newChecked,
     int? newLabelId,
+    Date? newStartOfWeeklyTask,
   }) onControlTask;
 
   /// ラベル適用時のコールバック

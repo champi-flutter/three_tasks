@@ -57,7 +57,7 @@ class EToQTask {
       year: yearlyTask.year,
       review: yearlyTask.review,
     );
-  }[]
+  }
 
   // /// [TaskUpdateParameter] から [ETask] に変換する
   // static QTask newQTask<Updater extends BaseTaskUpdater>(Updater updater) {

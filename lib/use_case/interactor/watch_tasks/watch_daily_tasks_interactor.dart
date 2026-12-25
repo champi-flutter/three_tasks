@@ -93,30 +93,62 @@ class WatchDailyTasksInteractor
     }
   }
 
-  /// 対象日付（[targetDate]）の監視を開始するプライベートメソッド
-  /// - [targetDate] の日単位タスクのフェッチする
-  /// - フェッチされたデータはキャッシュハンドラによってストリームに流され、 [_onData]
-  /// が起動する
+  /// 対象日付（[targetDate]）のタスクの監視を開始するプライベートメソッド
+  /// - キャッシュされているか確認する
+  /// - [targetDate] の日次タスクのフェッチする
+  /// - フェッチしたデータをキャッシュする
   Future<void> _initWatching({required Date targetDate}) async {
     try {
-      // 当日の日単位タスクのフェッチする
-      // （フェッチされたデータはキャッシュハンドラの output によってストリームに流され、
-      // 下の _onData が起動する）
-      final Result<void, Exception> result =
-          await _repository.fetchDailyTasks(targetDate: targetDate);
-      switch (result) {
-        // region
-        case Success():
-          break;
+      final Result<bool, Exception> outputResult =
+      await _repository.outputCurrentDailyCache(
+        targetDate: targetDate,
+      );
+      switch (outputResult) {
+        case Success(value: final didOutput):
+          if (didOutput) {
+            // キャッシュにあった場合はこちらの処理は終了
+          }
+          // キャッシュになかった場合
+          else {
+            // 当日の日単位タスクのフェッチする
+            final Result<ETaskListSnapshot<EDailyTask>, Exception> fetched =
+            await _repository.fetchDailyTasks(targetDate: targetDate);
+            switch (fetched) {
+            // region
+              case Success(value: final eTaskListSnapshot):
+                final eTaskList = eTaskListSnapshot.data;
+              // フェッチしたデータをキャッシュする
+                final Result<void, Exception> cachingResult =
+                await _repository.cacheTaskChanges(eTaskList.pass());
+                switch(cachingResult){
+                // region
+                  case Success():
+                    break;
+                  case Failure(
+                  exception: final Exception exc,
+                  methodName: final String? methodName,
+                  ):
+                    final Exception fetchExc = fetchError(methodName: methodName);
+                    throw Exception("$exc\n$fetchExc");
+                // endregion
+                }
+              case Failure(
+              exception: final Exception exc,
+              methodName: final String? methodName,
+              ):
+                final Exception fetchExc = fetchError(methodName: methodName);
+                throw Exception("$exc\n$fetchExc");
+            // endregion
+            }
+          }
         case Failure(
-            exception: final Exception exc,
-            methodName: final String? methodName,
-          ):
+        exception: final Exception exc,
+        methodName: final String? methodName,
+        ):
           final Exception fetchExc = fetchError(methodName: methodName);
           throw Exception("$exc\n$fetchExc");
-        // endregion
       }
-    } catch (_) {
+    } catch (e, st) {
       rethrow;
     }
   }

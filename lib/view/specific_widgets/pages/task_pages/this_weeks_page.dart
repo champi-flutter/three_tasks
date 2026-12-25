@@ -7,9 +7,9 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:riverpod_wrapper/riverpod_wrapper.dart';
 import 'package:three_tasks/data_foundation/task_base/task_list.dart';
 import 'package:three_tasks/data_foundation/value_object/task_recurrence.dart';
+import 'package:three_tasks/presentation/view_state/v_task/task_list_view_state.dart';
 import 'package:three_tasks/presentation/view_state/v_task/v_task.dart';
-import 'package:three_tasks/presentation/view_state_handler/setting_state_handler/page_settings_state_handler/page_settings_state_handler.dart';
-import 'package:three_tasks/presentation/view_state_notifier/weekly_tasks_state_handler/weekly_tasks_view_state_notifier.dart';
+import 'package:three_tasks/presentation/view_state_notifier/weekly_tasks_view_state_notifier/weekly_tasks_view_state_notifier.dart';
 import 'package:three_tasks/view/specific_widgets/pages/screens/history_screen.dart';
 import 'package:three_tasks/view/specific_widgets/buttons/bottom_button.dart';
 import 'package:three_tasks/view/specific_widgets/buttons/draft_saving_button.dart';
@@ -45,12 +45,12 @@ class ThisWeeksPage extends TaskPageBase {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // VMを監視
-    final weeklyTasksViewModelState =
-        ref.watch(weeklyTasksStateHandlerProvider.select((state) => state[today]));
+    final weeklyTasksViewModelState = ref
+        .watch(weeklyTasksViewStateProvider.select((state) => state[today]));
 
     // ローディング表示は riverpod_wrapper の LoadingService に任せるので、
     // `.when` は使わず、 `.data` を直接参照する
-    final TaskList<VWeeklyTask> taskState = weeklyTasksViewModelState.data;
+    final TaskListViewState<VWeeklyTask> taskState = weeklyTasksViewModelState.data;
 
     // 自動保存オンオフを監視する
     final bool willAutoSave = ref.watch(
@@ -65,56 +65,56 @@ class ThisWeeksPage extends TaskPageBase {
     return SingleChildScrollView(
       child: Center(
         child: Column(
-                children: [
-                  // 余白
-                  SizedBox(height: 30.0.h.h),
+          children: [
+            // 余白
+            SizedBox(height: 30.0.h.h),
 
-                  // 「今週のタスク」欄
-                  TasksView.checkbox(
+            // 「今週のタスク」欄
+            TasksView.checkbox(
+              taskState: taskState,
+              willAutoSave: willAutoSave,
+              scopeToken: scopeToken,
+            ),
+
+            // 余白
+            SizedBox(height: 30.0.h.h),
+
+            // ボタンは縁をそろえて配置
+            Padding(
+              padding: EdgeInsets.all(4.0.r),
+              child: Column(
+                children: [
+                  // 「上書き保存」ボタン
+                  DraftSavingButton.primary(
+                    // 自動保存オフかつ、編集未保存の場合にのみ有効
+                    isValid: isEdited && !willAutoSave,
+                    taskState: taskState,
+                    scopeToken: scopeToken,
+                  ),
+                  // 「ラベル化されたタスク一覧」ボタン
+                  LabelListButton(
                     taskState: taskState,
                     willAutoSave: willAutoSave,
                     scopeToken: scopeToken,
                   ),
-
-                  // 余白
-                  SizedBox(height: 30.0.h.h),
-
-                  // ボタンは縁をそろえて配置
-                  Padding(
-                    padding: EdgeInsets.all(4.0.r),
-                    child: Column(
-                      children: [
-                        // 「上書き保存」ボタン
-                        DraftSavingButton.primary(
-                          // 自動保存オフかつ、編集未保存の場合にのみ有効
-                          isValid: isEdited && !willAutoSave,
-                          taskState: taskState,
-                          scopeToken: scopeToken,
+                  // 履歴ボタン
+                  BottomButton.sync(
+                    text: "履歴",
+                    onPressedSync: () {
+                      Navigator.of(context).pushWithUnfocus(
+                        MaterialPageRoute(
+                          builder: (context) => HistoryScreen(
+                            initialFormat: taskState.rec,
+                          ),
                         ),
-                        // 「ラベル化されたタスク一覧」ボタン
-                        LabelListButton(
-                          taskState: taskState,
-                          willAutoSave: willAutoSave,
-                          scopeToken: scopeToken,
-                        ),
-                        // 履歴ボタン
-                        BottomButton.sync(
-                          text: "履歴",
-                          onPressedSync: () {
-                            Navigator.of(context).pushWithUnfocus(
-                              MaterialPageRoute(
-                                builder: (context) => HistoryScreen(
-                                  initialFormat: taskState.rec,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
                 ],
               ),
+            ),
+          ],
+        ),
       ),
     );
   }
