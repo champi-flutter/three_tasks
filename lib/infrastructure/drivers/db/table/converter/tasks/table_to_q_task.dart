@@ -94,4 +94,6 @@ class TableToQTask {
     final qTaskListTemp = rawDataList.map(toQYearlyTask).toList();
     return qTaskListTemp.toQueryTaskList();
   }
+
+  TableToQTask._();
 }

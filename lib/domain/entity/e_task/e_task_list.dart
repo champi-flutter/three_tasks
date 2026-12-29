@@ -123,6 +123,12 @@ extension CreateEWeeklyTaskListFromIterable on Iterable<EWeeklyTask> {
       );
 }
 
+/// 週タスクの AbsentEntry のリストを設置する
+ETaskList<EWeeklyTask> setEWeeklyTaskListAbsentEntry ({required Date date}){
+  final tempList = List.generate(3, (_) => EWeeklyTask.absentEntry(date: date));
+  return tempList.toETaskList();
+}
+
 extension CreateEMonthlyTaskListFromIterable on Iterable<EMonthlyTask> {
   ETaskList<EMonthlyTask> toETaskList() => _EMonthlyTaskList._fromIterable(
         asList(growable: false),

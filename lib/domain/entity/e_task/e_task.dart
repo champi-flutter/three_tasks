@@ -108,27 +108,36 @@ class EWeeklyTask extends ETask with WeeklyTaskBase {
     required this.week,
   });
 
+  factory EWeeklyTask.absentEntry({required Date date}) => EWeeklyTask(
+        id: -2,
+        title: "",
+        isChecked: false,
+        labelId: -1,
+        review: Review.placeholder(),
+        week: UniqueWeek.fromFirstDate(firstDate: date),
+      );
+
   /// タスクの期間の単位
   TaskRec get rec => TaskRec.week;
 
-  /// **編集可能な** 週単位タスクの仮データかどうか
-  bool get isPlaceholder2 => id == -2;
+  /// AbsentEntry （空の週タスク）かどうか
+  bool get isAbsentEntry => id == -2;
 
-  /// placeholder2 の初期値から変更されたかどうか
-  bool get _isPlaceholder2Changed =>
+  /// AbsentEntry の初期値から変更されたかどうか
+  bool get _isAbsentEntryChanged =>
       !(title == "" && isChecked == false && labelId == -1);
 
-  /// placeholder2 に編集が加わった状態、かどうか
-  bool get shouldIdentify => isPlaceholder2 && _isPlaceholder2Changed;
+  /// AbsentEntry に編集が加わった状態、かどうか
+  bool get shouldIdentify => isAbsentEntry && _isAbsentEntryChanged;
 
-  /// placeholder2 のままでいるかどうか
-  bool get willRemainPlaceholder2 => isPlaceholder2 && !_isPlaceholder2Changed;
+  /// AbsentEntry のままでいるかどうか
+  bool get willRemainAbsentEntry => isAbsentEntry && !_isAbsentEntryChanged;
 
-  /// placeholder2 を新たな ID のエンティティに置き換える
-  EWeeklyTask identifyPlaceholder2As(int newId) {
+  /// AbsentEntry を新たな ID のエンティティに置き換える
+  EWeeklyTask identifyAbsentEntryAs(int newId) {
     if (!shouldIdentify) {
       throw UnsupportedError(
-        "[EWeeklyTask.identifyPlaceholder2As] 仮データ以外が対象にされています。",
+        "[EWeeklyTask.identifyAbsentEntryAs] 仮データ以外が対象にされています。",
       );
     }
     return EWeeklyTask(

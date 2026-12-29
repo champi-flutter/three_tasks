@@ -23,8 +23,7 @@ abstract class DataSource {
   ///
   /// 要求された日付（[dateList]）に該当するデータを返す。
   Future<Result<QueryTaskList<QWeeklyTask>, Exception>> getWeeklyTasksByDate({
-    required Date targetDate,
-    required List<int> exclusionDiffs,
+    required int targetDateInt,
   });
 
   /// `MonthlyTask` フェッチメソッド

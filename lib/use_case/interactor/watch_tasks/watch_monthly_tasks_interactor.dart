@@ -96,52 +96,31 @@ class WatchMonthlyTasksInteractor
   }
 
   /// 対象月（[targetMonth]）のタスクの監視を開始するプライベートメソッド
-  /// - キャッシュされているか確認する
   /// - [targetMonth] の月次タスクのフェッチする
   /// - フェッチしたデータをキャッシュする
   Future<void> _initWatching({required Month targetMonth}) async {
     try {
-      final Result<bool, Exception> outputResult =
-          await _repository.outputCurrentMonthlyCache(
-        targetMonth: targetMonth,
-      );
-      switch (outputResult) {
-        case Success(value: final didOutput):
-          if (didOutput) {
-            // キャッシュにあった場合はこちらの処理は終了
-          }
-          // キャッシュになかった場合
-          else {
-            // 対象月の月次タスクのフェッチする
-            final Result<ETaskListSnapshot<EMonthlyTask>, Exception> fetched =
-                await _repository.fetchMonthlyTasks(targetMonth: targetMonth);
-            switch (fetched) {
-              // region
-              case Success(value: final eTaskListSnapshot):
-                final eTaskList = eTaskListSnapshot.data;
-                // フェッチしたデータをキャッシュする
-                final Result<void, Exception> cachingResult =
-                    await _repository.cacheTaskChanges(eTaskList.pass());
-                switch(cachingResult){
-                // region
-                  case Success():
-                    break;
-                  case Failure(
-                  exception: final Exception exc,
-                  methodName: final String? methodName,
-                  ):
-                    final Exception fetchExc = fetchError(methodName: methodName);
-                    throw Exception("$exc\n$fetchExc");
-                // endregion
-                }
-              case Failure(
-                  exception: final Exception exc,
-                  methodName: final String? methodName,
-                ):
-                final Exception fetchExc = fetchError(methodName: methodName);
-                throw Exception("$exc\n$fetchExc");
-              // endregion
-            }
+      // 対象月の月次タスクのフェッチする
+      final Result<ETaskListSnapshot<EMonthlyTask>, Exception> fetched =
+      await _repository.fetchMonthlyTasks(targetMonth: targetMonth);
+      switch (fetched) {
+      // region
+        case Success(value: final eTaskListSnapshot):
+          final eTaskList = eTaskListSnapshot.data;
+          // フェッチしたデータをキャッシュする
+          final Result<void, Exception> cachingResult =
+          await _repository.cacheTaskChanges(eTaskList.pass());
+          switch(cachingResult){
+          // region
+            case Success():
+              break;
+            case Failure(
+            exception: final Exception exc,
+            methodName: final String? methodName,
+            ):
+              final Exception fetchExc = fetchError(methodName: methodName);
+              throw Exception("$exc\n$fetchExc");
+          // endregion
           }
         case Failure(
         exception: final Exception exc,
@@ -149,6 +128,7 @@ class WatchMonthlyTasksInteractor
         ):
           final Exception fetchExc = fetchError(methodName: methodName);
           throw Exception("$exc\n$fetchExc");
+      // endregion
       }
     } catch (e, st) {
       rethrow;

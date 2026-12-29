@@ -15,4 +15,6 @@ class Review {
     required this.result,
     required this.next,
   });
+
+  const Review.placeholder(): result = null, next = null;
 }

@@ -58,7 +58,7 @@ class TasksView extends ConsumerWidget {
           int? newLabelId,
           Date? newStartOfWeeklyTask,
         }) {
-          // 週タスクのみ専用のパラメータクラス（汎用パラメータクラスを継承）を使う
+          // 週タスク以外
           if (taskState.rec != TaskRec.week) {
             return ref.read(tasksControllerProvider(scopeToken)).controlTask(
                   willAutoSave: willAutoSave,
@@ -68,7 +68,9 @@ class TasksView extends ConsumerWidget {
                   newChecked: newChecked,
                   newLabelId: newLabelId,
                 );
-          } else {
+          }
+          // 週タスクのみ専用のパラメータクラス（汎用パラメータクラスを継承）を使う
+          else {
             return ref
                 .read(weeklyTasksControllerProvider(scopeToken))
                 .controlTask(

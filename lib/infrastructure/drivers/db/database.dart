@@ -40,9 +40,9 @@ class MyDatabase extends _$MyDatabase implements DataSource {
     return driftDatabase(name: "tasks");
   }
 
-  // todo フェッチ
+  // todo 取得
   // todo Labels
-  /// `Label` フェッチメソッド
+  /// `Label` 取得メソッド
   @override
   Future<Result<List<QLabel>, Exception>> getAllLabels() async {
     try {
@@ -53,7 +53,7 @@ class MyDatabase extends _$MyDatabase implements DataSource {
     }
   }
 
-  /// `DayTask` フェッチメソッド
+  /// `DayTask` 取得メソッド
   ///
   /// 要求された日付に該当するデータを返す。
   @override
@@ -74,52 +74,48 @@ class MyDatabase extends _$MyDatabase implements DataSource {
     }
   }
 
-  /// `WeeklyTask` フェッチメソッド
+  /// `WeeklyTask` 取得メソッド
   ///
   /// 要求された日付（[targetDate]）に該当するデータを返す。
   @override
   Future<Result<QueryTaskList<QWeeklyTask>, Exception>> getWeeklyTasksByDate({
-    required Date targetDate,
-    required List<int> exclusionDiffs,
+    required int targetDateInt,
   })
   // 折りたたみ用
   async {
     try {
-      final List<QWeeklyTask> resultValue = [];
-      // transaction で、要求された日付のデータを一気に取得
+      // 最終的に返すデータを入れる枠
+      List<WeeklyTask> rawDataListResult = [];
+      // transaction で、要求された日付のデータを一気に取得する
       await transaction(() async {
-        // targetDate をカラムの型の変換に対応
-        final int targetDateInt = targetDate.toIntIdentifier();
         // targetDate から 6 〜 0 日前が週の初めとなっているタスクを取得
         for (int diff = 6; diff >= 0; diff--) {
-          // 引数で指定された、除外する開始日
-          if (exclusionDiffs.contains(diff)) {
-            continue;
-          }
           // 週の初めの日の int
-          final int firstDateInt = targetDateInt - diff;
+          final int targetFirstDateInt = targetDateInt - diff;
           // DB から該当日付のタスクを取得する
           final List<WeeklyTask> rawDataList = await managers.weeklyTasks
-              .filter((weeklyTask) => weeklyTask.firstDate.equals(firstDateInt))
+              .filter((weeklyTask) => weeklyTask.firstDate.equals(targetFirstDateInt))
               .get();
 
-          // そのリストを DTO に変換して、戻り値に組み込む（リストが空の場合も）
-          resultValue.addAll(TableToQTask.toQWeeklyTaskList(rawDataList));
+          // 週タスクに重複があった場合、ここでエラーを投げる
+          //  - rawDataList.isNotEmpty
+          //   ... データベースに targetFirstDateInt のデータがあった。
+          //  - rawDataListResult.isNotEmpty
+          //   ... すでにタスクデータを持つ週からタスクデータを取得済み。
+          if(rawDataList.isNotEmpty && rawDataListResult.isNotEmpty){
+            throw StateError("週タスクの期間が重複しています。");
+          }
+
+          rawDataListResult = rawDataList;
         }
       });
-      // 3つ以下の時のみ Success を返す
-      if (resultValue.length <= 3) {
-        return Success(resultValue);
-      } else {
-        throw Exception(
-            "週のタスクが 4 つ以上存在します。\nlength = ${resultValue.length} （${targetDate.toStrFormat()}）");
-      }
+      return Success(TableToQTask.toQWeeklyTaskList(rawDataListResult));
     } catch (e, st) {
       return Failure(Exception("$e\n$st"), methodName: "getWeeklyTasksByDate");
     }
   }
 
-  /// `MonthlyTask` フェッチメソッド
+  /// `MonthlyTask` 取得メソッド
   ///
   /// 要求された月に該当するデータを返す。
   ///
@@ -142,7 +138,7 @@ class MyDatabase extends _$MyDatabase implements DataSource {
     }
   }
 
-  /// `YearlyTask` フェッチメソッド
+  /// `YearlyTask` 取得メソッド
   ///
   /// 要求された年に該当するデータを返す。
   ///

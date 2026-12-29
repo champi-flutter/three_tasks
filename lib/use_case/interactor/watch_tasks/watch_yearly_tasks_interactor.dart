@@ -94,52 +94,31 @@ class WatchYearlyTasksInteractor
   }
 
   /// 対象年（[targetYear]）のタスクの監視を開始するプライベートメソッド
-  /// - キャッシュされているか確認する
   /// - [targetYear] の年次タスクのフェッチする
   /// - フェッチしたデータをキャッシュする
   Future<void> _initWatching({required int targetYear}) async {
     try {
-      final Result<bool, Exception> outputResult =
-      await _repository.outputCurrentYearlyCache(
-        targetYear: targetYear,
-      );
-      switch (outputResult) {
-        case Success(value: final didOutput):
-          if (didOutput) {
-            // キャッシュにあった場合はこちらの処理は終了
-          }
-          // キャッシュになかった場合
-          else {
-            // 対象年の年次タスクのフェッチする
-            final Result<ETaskListSnapshot<EYearlyTask>, Exception> fetched =
-            await _repository.fetchYearlyTasks(targetYear: targetYear);
-            switch (fetched) {
-            // region
-              case Success(value: final eTaskListSnapshot):
-                final eTaskList = eTaskListSnapshot.data;
-              // フェッチしたデータをキャッシュする
-                final Result<void, Exception> cachingResult =
-                await _repository.cacheTaskChanges(eTaskList.pass());
-                switch(cachingResult){
-                // region
-                  case Success():
-                    break;
-                  case Failure(
-                  exception: final Exception exc,
-                  methodName: final String? methodName,
-                  ):
-                    final Exception fetchExc = fetchError(methodName: methodName);
-                    throw Exception("$exc\n$fetchExc");
-                // endregion
-                }
-              case Failure(
-              exception: final Exception exc,
-              methodName: final String? methodName,
-              ):
-                final Exception fetchExc = fetchError(methodName: methodName);
-                throw Exception("$exc\n$fetchExc");
-            // endregion
-            }
+      // 対象年の年次タスクのフェッチする
+      final Result<ETaskListSnapshot<EYearlyTask>, Exception> fetched =
+      await _repository.fetchYearlyTasks(targetYear: targetYear);
+      switch (fetched) {
+      // region
+        case Success(value: final eTaskListSnapshot):
+          final eTaskList = eTaskListSnapshot.data;
+          // フェッチしたデータをキャッシュする
+          final Result<void, Exception> cachingResult =
+          await _repository.cacheTaskChanges(eTaskList.pass());
+          switch(cachingResult){
+          // region
+            case Success():
+              break;
+            case Failure(
+            exception: final Exception exc,
+            methodName: final String? methodName,
+            ):
+              final Exception fetchExc = fetchError(methodName: methodName);
+              throw Exception("$exc\n$fetchExc");
+          // endregion
           }
         case Failure(
         exception: final Exception exc,
@@ -147,6 +126,7 @@ class WatchYearlyTasksInteractor
         ):
           final Exception fetchExc = fetchError(methodName: methodName);
           throw Exception("$exc\n$fetchExc");
+      // endregion
       }
     } catch (e, st) {
       rethrow;

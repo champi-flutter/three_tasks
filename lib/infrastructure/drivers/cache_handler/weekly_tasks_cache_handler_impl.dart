@@ -73,24 +73,31 @@ class WeeklyTasksCacheHandlerImpl
 
   /// 指定日付を含む週のうち、すでにキャッシュに存在する週を取得する
   @override
-  List<UniqueWeek> getCachedWeeks(Date date) {
-    final result = <UniqueWeek>[];
+  UniqueWeek? getCachedWeek(Date targetDate) {
+    final resultList = <UniqueWeek>[];
     // 6 〜 0 日前を探索
     for (int diff = 6; diff >= 0; diff--) {
-      final Date tFirstDate = date.nDaysAgo(diff);
+      final Date targetFirstDate = targetDate.nDaysAgo(diff);
 
       // date から diff 日前が開始日の曜日の枠を生成する
       final targetWeek = UniqueWeek.fromDate(
-        currentDate: date,
-        firstDate: tFirstDate,
+        currentDate: targetDate,
+        firstDate: targetFirstDate,
       );
 
       // キャッシュに存在し、データが入っているかチェックする
       if (containsWeek(targetWeek)) {
-        result.add(targetWeek);
+        resultList.add(targetWeek);
       }
     }
-    return result;
+    if(resultList.length <= 1){
+      return resultList.firstOrNull;
+    } else {
+      throw StateError(
+        "[WeeklyTasksCacheHandler.getCachedWeek]"
+        " 重複する週タスクがキャッシュされています。",
+      );
+    }
   }
 
   /// 指定週のデータがキャッシュされているかどうか

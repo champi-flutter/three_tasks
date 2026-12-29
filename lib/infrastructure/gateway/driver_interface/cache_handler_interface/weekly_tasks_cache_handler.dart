@@ -23,10 +23,22 @@ abstract class WeeklyTasksCacheHandler
     extends TasksCacheHandlerBaseInterface<UniqueWeek, CWeeklyTask> {
 
   /// 指定日付を含む週のうち、すでにキャッシュに存在する週を取得する
-  List<UniqueWeek> getCachedWeeks(Date date);
+  UniqueWeek? getCachedWeek(Date targetDate);
+
+  /// 指定日付のデータがキャッシュされているかどうか
+  bool containsDate(Date targetDate) => getCachedWeek(targetDate) != null;
 
   /// 指定週のデータがキャッシュされているかどうか
   bool containsWeek(UniqueWeek week);
+
+  /// 指定日付の週タスクデータを取得する
+  List<CWeeklyTask>? getGroupAt(Date targetDate) {
+    final UniqueWeek? targetWeek = getCachedWeek(targetDate);
+    if(targetWeek == null){
+      return null;
+    }
+    return getGroup(targetWeek);
+  }
 }
 
 // abstract class WeeklyTasksCacheHandler

@@ -43,6 +43,8 @@ abstract class DataRepository {
   });
 
   /// 指定日付の日単位タスクをフェッチするメソッド
+  ///  - キャッシュがあればそれを返す。
+  ///  - キャッシュされていない場合は、データソースにクエリする。
   Future<Result<ETaskListSnapshot<EDailyTask>, Exception>> fetchDailyTasks({
     required Date targetDate,
   });
@@ -58,11 +60,15 @@ abstract class DataRepository {
   });
 
   /// 指定月の月単位タスクをフェッチするメソッド
+  ///  - キャッシュがあればそれを返す。
+  ///  - キャッシュされていない場合は、データソースにクエリする。
   Future<Result<ETaskListSnapshot<EMonthlyTask>, Exception>> fetchMonthlyTasks({
     required Month targetMonth,
   });
 
-  /// 指定年の月単位タスクをフェッチするメソッド
+  /// 指定年の年単位タスクをフェッチするメソッド
+  ///  - キャッシュがあればそれを返す。
+  ///  - キャッシュされていない場合は、データソースにクエリする。
   Future<Result<ETaskListSnapshot<EYearlyTask>, Exception>> fetchYearlyTasks({
     required int targetYear,
   });
