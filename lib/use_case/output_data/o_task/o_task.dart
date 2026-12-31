@@ -5,6 +5,7 @@ import 'package:three_tasks/data_foundation/value_object/review.dart';
 import 'package:three_tasks/data_foundation/task_base/task_base.dart';
 import 'package:three_tasks/data_foundation/task_base/task_list.dart';
 import 'package:three_tasks/data_foundation/value_object/task_recurrence.dart';
+import 'package:three_tasks/domain/value_object/task_title.dart';
 
 part 'o_task.freezed.dart';
 
@@ -13,7 +14,7 @@ sealed class OTask extends TaskBase {
   /// タスクの期間の単位
   TaskRec get rec;
 
-  String get title;
+  TaskTitle get title;
 
   int get id;
 
@@ -36,7 +37,7 @@ abstract class ODailyTask with DailyTaskBase, _$ODailyTask implements OTask {
   const ODailyTask._();
 
   const factory ODailyTask({
-    required String title,
+    required TaskTitle title,
     required Date date,
     required int id,
     required bool isChecked,
@@ -55,7 +56,7 @@ abstract class OWeeklyTask with WeeklyTaskBase, _$OWeeklyTask implements OTask {
   const OWeeklyTask._();
 
   const factory OWeeklyTask({
-    required String title,
+    required TaskTitle title,
     required UniqueWeek week,
     required int id,
     required bool isChecked,
@@ -100,7 +101,7 @@ abstract class OMonthlyTask
   const OMonthlyTask._();
 
   const factory OMonthlyTask({
-    required String title,
+    required TaskTitle title,
     required Month month,
     required int id,
     required bool isChecked,
@@ -119,7 +120,7 @@ abstract class OYearlyTask with YearlyTaskBase, _$OYearlyTask implements OTask {
   const OYearlyTask._();
 
   const factory OYearlyTask({
-    required String title,
+    required TaskTitle title,
     required int year,
     required int id,
     required bool isChecked,

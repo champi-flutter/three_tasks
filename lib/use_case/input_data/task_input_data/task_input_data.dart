@@ -1,6 +1,7 @@
 import 'package:custom_core_types/custom_core_types.dart';
 import 'package:flutter/foundation.dart';
 import 'package:three_tasks/domain/value_object/task_list_position.dart';
+import 'package:three_tasks/domain/value_object/task_title.dart';
 import 'package:three_tasks/use_case/input_data/i_task/i_task.dart';
 import 'package:three_tasks/use_case/input_data/i_task/input_task_list.dart';
 import 'package:three_tasks/use_case/input_data/value_object/task_list_position_input.dart';
@@ -11,13 +12,14 @@ sealed class TaskInputData<ITaskType extends ITask> {
   TaskInputData({
     required this.current,
     required int position,
-    required this.newTitle,
+    required String? newTitle,
     required this.newChecked,
     required this.newLabelId,
     required this.newResult,
     required this.newNext,
     required this.newFirstDate,
-  }) : _position = TaskListPositionInput(position);
+  })  : _position = TaskListPositionInput(position),
+        newTitle = newTitle == null ? null : TaskTitle(newTitle);
 
   TaskInputData.withoutChanges({required this.current})
       : _position = TaskListPositionInput(-1),
@@ -41,7 +43,7 @@ sealed class TaskInputData<ITaskType extends ITask> {
       _position.isAssigned ? TaskListPosition(_position.value) : null;
 
   /// タスクタイトル
-  final String? newTitle;
+  final TaskTitle? newTitle;
 
   /// チェックされているかどうか
   final bool? newChecked;

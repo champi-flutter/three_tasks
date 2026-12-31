@@ -3,6 +3,7 @@ import 'package:custom_core_types/custom_core_types.dart';
 import 'package:three_tasks/data_foundation/value_object/review.dart';
 import 'package:three_tasks/data_foundation/task_base/task_base.dart';
 import 'package:three_tasks/data_foundation/value_object/task_recurrence.dart';
+import 'package:three_tasks/domain/value_object/task_title.dart';
 
 /// タスクのエンティティの sealed class
 sealed class ETask extends TaskBase {
@@ -18,7 +19,7 @@ sealed class ETask extends TaskBase {
   final int id;
 
   /// タスクタイトル
-  String title;
+  TaskTitle title;
 
   /// チェックされているかどうか
   bool isChecked;
@@ -39,7 +40,7 @@ sealed class ETask extends TaskBase {
 
   /// エンティティの各パラメータの更新
   void update({
-    String? newTitle,
+    TaskTitle? newTitle,
     bool? newChecked,
     int? newLabelId,
     String? newResult,
@@ -64,6 +65,7 @@ sealed class ETask extends TaskBase {
     }
   }
 
+  /// 自身の新しいインスタンスを返すコピーメソッド
   ETask copy();
 }
 
@@ -110,7 +112,7 @@ class EWeeklyTask extends ETask with WeeklyTaskBase {
 
   factory EWeeklyTask.absentEntry({required Date date}) => EWeeklyTask(
         id: -2,
-        title: "",
+        title: TaskTitle.empty(),
         isChecked: false,
         labelId: -1,
         review: Review.placeholder(),
@@ -125,7 +127,7 @@ class EWeeklyTask extends ETask with WeeklyTaskBase {
 
   /// AbsentEntry の初期値から変更されたかどうか
   bool get _isAbsentEntryChanged =>
-      !(title == "" && isChecked == false && labelId == -1);
+      !(title.isEmpty && isChecked == false && labelId == -1);
 
   /// AbsentEntry に編集が加わった状態、かどうか
   bool get shouldIdentify => isAbsentEntry && _isAbsentEntryChanged;
@@ -163,7 +165,7 @@ class EWeeklyTask extends ETask with WeeklyTaskBase {
   @override
   void update({
     Date? newFirstDate,
-    String? newTitle,
+    TaskTitle? newTitle,
     bool? newChecked,
     int? newLabelId,
     String? newResult,

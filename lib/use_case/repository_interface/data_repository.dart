@@ -78,6 +78,9 @@ abstract class DataRepository {
 
   // todo 書き換え
 
+  ///
+  Future<Result<List<int>, Exception>> identifyWeeklyTask();
+
   /// タスク情報変更保存メソッド
   Future<Result<void, Exception>> saveTaskChanges({
     required ETaskListSnapshot updatingETaskList,

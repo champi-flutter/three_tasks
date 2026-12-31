@@ -3,6 +3,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:three_tasks/data_foundation/value_object/review.dart';
 import 'package:three_tasks/data_foundation/task_base/task_base.dart';
 import 'package:three_tasks/data_foundation/value_object/task_recurrence.dart';
+import 'package:three_tasks/domain/value_object/task_title.dart';
 
 part 'v_task.freezed.dart';
 
@@ -14,7 +15,7 @@ sealed class VTask extends TaskBase {
   /// タスクの期間の単位
   TaskRec get rec;
 
-  String get title;
+  TaskTitle get title;
 
   int get id;
 
@@ -37,7 +38,7 @@ abstract class VDailyTask with DailyTaskBase, _$VDailyTask implements VTask {
   const VDailyTask._();
 
   const factory VDailyTask({
-    required String title,
+    required TaskTitle title,
     required Date date,
     required int id,
     required bool isChecked,
@@ -48,7 +49,7 @@ abstract class VDailyTask with DailyTaskBase, _$VDailyTask implements VTask {
 
   /// 日単位タスクの仮データを生成するファクトリ
   factory VDailyTask.placeholder({required Date date}) => VDailyTask(
-        title: "",
+        title: TaskTitle.empty(),
         date: date,
         id: -1,
         isChecked: false,
@@ -67,7 +68,7 @@ abstract class VWeeklyTask with WeeklyTaskBase, _$VWeeklyTask implements VTask {
   const VWeeklyTask._();
 
   const factory VWeeklyTask({
-    required String title,
+    required TaskTitle title,
     required UniqueWeek week,
     required int id,
     required bool isChecked,
@@ -81,7 +82,7 @@ abstract class VWeeklyTask with WeeklyTaskBase, _$VWeeklyTask implements VTask {
 
   /// 週単位タスクの仮データを生成するファクトリ
   factory VWeeklyTask.placeholder(Date targetDate) => VWeeklyTask(
-        title: "",
+        title: TaskTitle.empty(),
         week:
             UniqueWeek.fromDate(currentDate: targetDate, firstDate: targetDate),
         id: -1,
@@ -100,7 +101,7 @@ abstract class VWeeklyTask with WeeklyTaskBase, _$VWeeklyTask implements VTask {
   ///
   /// （「週単位タスク」のみ最初のフェッチで何も返されない場合がある。）
   factory VWeeklyTask.placeholder2(Date currentDate) => VWeeklyTask(
-        title: "",
+        title: TaskTitle.empty(),
         week: UniqueWeek.fromDate(
           currentDate: currentDate,
           firstDate: currentDate,
@@ -127,7 +128,7 @@ abstract class VMonthlyTask
   const VMonthlyTask._();
 
   const factory VMonthlyTask({
-    required String title,
+    required TaskTitle title,
     required Month month,
     required int id,
     required bool isChecked,
@@ -138,7 +139,7 @@ abstract class VMonthlyTask
 
   /// 週単位タスクの仮データを生成するファクトリ
   factory VMonthlyTask.placeholder() => VMonthlyTask(
-        title: "",
+        title: TaskTitle.empty(),
         month: thisMonth,
         id: -1,
         isChecked: false,
@@ -157,7 +158,7 @@ abstract class VYearlyTask with YearlyTaskBase, _$VYearlyTask implements VTask {
   const VYearlyTask._();
 
   const factory VYearlyTask({
-    required String title,
+    required TaskTitle title,
     required int year,
     required int id,
     required bool isChecked,
@@ -168,7 +169,7 @@ abstract class VYearlyTask with YearlyTaskBase, _$VYearlyTask implements VTask {
 
   /// 週単位タスクの仮データを生成するファクトリ
   factory VYearlyTask.placeholder() => VYearlyTask(
-        title: "",
+        title: TaskTitle.empty(),
         year: thisYear,
         id: -1,
         isChecked: false,

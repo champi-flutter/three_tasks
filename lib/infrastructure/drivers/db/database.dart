@@ -206,27 +206,28 @@ class MyDatabase extends _$MyDatabase implements DataSource {
 
   /// 週単位タスクの新しい日付の枠を作成するメソッド
   ///
-  /// 指定した座（[indexList]）に対応するタスク ID の Map （`Map<int, int>`）を返す。
+  /// [count] （指定しなかった場合は 3 つ）だけ新しい週タスクのレコードを設置し、
+  /// その ID のリストを返す。
   @override
-  Future<Result<Map<int, int>, Exception>> createWeeklyTaskRecord({
-    required List<int> indexList,
+  Future<Result<List<int>, Exception>> createWeeklyTaskRecord({
+    int count = 3,
   })
   // 折りたたみ用
   async {
     try {
       // 返す List の枠
-      final Map<int, int> dataMap = {};
+      final List<int> resultList = [];
       // 指定した各日付のタスクのリストを取得
       await transaction(() async {
-        for (int index in indexList) {
+        for (int i = 0; i < count; i++) {
           final int createdId =
               await managers.weeklyTasks.create((record) => record(
                     title: "",
                     // カラムの型の変換に対応
                     firstDate: today.toIntIdentifier(),
                   ));
-          // 作ったタスクを、返す Map に組み込む
-          dataMap[index] = createdId;
+          // 作ったタスクを、 resultList に組み込む
+          resultList[i] = createdId;
         }
       });
       return Success(dataMap);

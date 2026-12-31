@@ -4,12 +4,13 @@ import 'package:data_converter/data_converter.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:three_tasks/data_foundation/value_object/review.dart';
 import 'package:three_tasks/data_foundation/task_base/task_base.dart';
+import 'package:three_tasks/domain/value_object/task_title.dart';
 
 part 'q_task.freezed.dart';
 
 /// Query 用タスク DTO
 sealed class QTask extends TaskBase{
-  String get title;
+  TaskTitle get title;
   int get id;
   bool get isChecked;
   int get labelId;
@@ -27,7 +28,7 @@ abstract class QDailyTask with DailyTaskBase, _$QDailyTask implements QTask {
   const QDailyTask._();
 
   const factory QDailyTask({
-    required String title,
+    required TaskTitle title,
     required int dateInt,
     required int id,
     required bool isChecked,
@@ -50,7 +51,7 @@ abstract class QWeeklyTask with WeeklyTaskBase, _$QWeeklyTask implements QTask {
   const QWeeklyTask._();
 
   const factory QWeeklyTask({
-    required String title,
+    required TaskTitle title,
     required int firstDateInt,
     required int id,
     required bool isChecked,
@@ -78,7 +79,7 @@ abstract class QMonthlyTask with MonthlyTaskBase, _$QMonthlyTask implements QTas
   const QMonthlyTask._();
 
   const factory QMonthlyTask({
-    required String title,
+    required TaskTitle title,
     required int monthInt,
     required int id,
     required bool isChecked,
@@ -100,7 +101,7 @@ abstract class QYearlyTask with YearlyTaskBase, _$QYearlyTask implements QTask {
   const QYearlyTask._();
 
   const factory QYearlyTask({
-    required String title,
+    required TaskTitle title,
     required int year,
     required int id,
     required bool isChecked,

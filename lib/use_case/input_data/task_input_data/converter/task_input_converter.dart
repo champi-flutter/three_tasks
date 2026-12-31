@@ -4,7 +4,7 @@ import 'package:three_tasks/use_case/input_data/task_input_data/task_input_data.
 extension UpdateETaskByInputData on ETask {
   /// エンティティのタスクのパラメータを更新する
   void updateByInputData(TaskInputData inputData) {
-    final eTask = this;
+    ETask eTask = this;
     switch (eTask) {
       case EWeeklyTask():
         eTask.updateWeeklyByInputData(inputData);

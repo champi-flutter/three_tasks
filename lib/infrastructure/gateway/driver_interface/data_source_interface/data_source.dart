@@ -55,9 +55,10 @@ abstract class DataSource {
 
   /// 週単位タスクの新しい枠を作成するメソッド
   ///
-  /// 指定した座（[indexList]）に対応するタスク ID の Map （`Map<int, int>`）を返す。
-  Future<Result<Map<int, int>, Exception>> createWeeklyTaskRecord({
-    required List<int> indexList,
+  /// [count] （指定しなかった場合は 3 つ）だけ新しい週タスクのレコードを設置し、
+  /// その ID のリストを返す。
+  Future<Result<List<int>, Exception>> createWeeklyTaskRecord({
+    int count = 3,
   });
 
   /// 月単位タスクの新しい枠を作成するメソッド

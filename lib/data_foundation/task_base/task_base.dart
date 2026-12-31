@@ -3,12 +3,13 @@
 import 'package:custom_core_types/custom_core_types.dart';
 import 'package:three_tasks/data_foundation/value_object/review.dart';
 import 'package:three_tasks/data_foundation/value_object/task_recurrence.dart';
+import 'package:three_tasks/domain/value_object/task_title.dart';
 
 /// タスク共通のデータ構造
 abstract class TaskBase {
 
   /// タスクタイトル
-  String? get title;
+  TaskTitle? get title;
 
   /// 一意の識別子
   int get id;

@@ -295,7 +295,7 @@ class DataRepositoryImpl
 
       // キャッシュがなかった場合 ↓
 
-      // 日付を指定して日単位タスクをフェッチ
+      // 日付を指定して日単位タスクをクエリする
       final Result<QueryTaskList<QDailyTask>, Exception> queried =
           await _dataSource.getDailyTasksByDate(
         targetDateInt: targetDate.toIntIdentifier(),
@@ -304,11 +304,11 @@ class DataRepositoryImpl
       // 取得した分のデータをエンティティとして返す
       switch (queried) {
         // region switch (queried)
-        case Success(value: final _queryTaskList):
-          QueryTaskList<QDailyTask> appliedQueryTaskList = _queryTaskList;
+        case Success(value: final queriedTaskList):
+          QueryTaskList<QDailyTask> appliedQueryTaskList = queriedTaskList;
           // タスクがデータソースに存在した場合はそれを返し、
           // 存在しなかった場合は新規作成を実行する
-          if (_queryTaskList.isEmpty) {
+          if (queriedTaskList.isEmpty) {
             // 新しい日付の枠（空のタスク）を作って、受け取る
             final Result<QueryTaskListSnapshot<QDailyTask>, Exception> created =
                 await _createDailyTaskRecord(targetDate: targetDate);
@@ -372,18 +372,19 @@ class DataRepositoryImpl
       // 取得した分のデータをエンティティとして返す
       switch (queried) {
         // region switch (queried)
-        case Success(value: final _queryTaskList):
+        case Success(value: final queriedTaskList):
           // タスクがデータソースに存在した場合はそれを返す
-          if (_queryTaskList.isNotEmpty){
+          if (queriedTaskList.isNotEmpty) {
             final ETaskList<EWeeklyTask> eTaskList =
-            _queryTaskList.mapValues(QToETask.toEWeeklyTask).toListAs(
-                  (iterable) => iterable.toETaskList(),
-            );
+                queriedTaskList.mapValues(QToETask.toEWeeklyTask).toListAs(
+                      (iterable) => iterable.toETaskList(),
+                    );
             return Success(eTaskList.pass());
           }
           // タスクがデータソースに存在しなかった場合は、クエリせずに、 AbsentEntry を返す
           else {
-            final ETaskList<EWeeklyTask> absentEntry = setEWeeklyTaskListAbsentEntry(date: targetDate,);
+            final ETaskList<EWeeklyTask> absentEntry =
+                setEWeeklyTaskListAbsentEntry(date: targetDate);
             return Success(absentEntry.pass());
           }
         case Failure(exception: final Exception exc):
@@ -429,11 +430,11 @@ class DataRepositoryImpl
       // 取得した分のデータをエンティティとして返す
       switch (queried) {
         // region switch (queried)
-        case Success(value: final _queryTaskList):
-          QueryTaskList<QMonthlyTask> appliedQueryTaskList = _queryTaskList;
+        case Success(value: final queriedTaskList):
+          QueryTaskList<QMonthlyTask> appliedQueryTaskList = queriedTaskList;
           // タスクがデータソースに存在した場合はそれを返し、
           // 存在しなかった場合は新規作成を実行する
-          if (_queryTaskList.isEmpty) {
+          if (queriedTaskList.isEmpty) {
             // 新しい月の枠（空のタスク）を作って、受け取る
             final Result<QueryTaskListSnapshot<QMonthlyTask>, Exception>
                 created =
@@ -494,11 +495,11 @@ class DataRepositoryImpl
       // 取得した分のデータをエンティティとして返す
       switch (queried) {
         // region switch (queried)
-        case Success(value: final _queryTaskList):
-          QueryTaskList<QYearlyTask> appliedQueryTaskList = _queryTaskList;
+        case Success(value: final queriedTaskList):
+          QueryTaskList<QYearlyTask> appliedQueryTaskList = queriedTaskList;
           // タスクがデータソースに存在した場合はそれを返し、
           // 存在しなかった場合は新規作成を実行する
-          if (_queryTaskList.isEmpty) {
+          if (queriedTaskList.isEmpty) {
             // 新しい年の枠（空のタスク）を作って、受け取る
             final Result<QueryTaskListSnapshot<QYearlyTask>, Exception>
                 created = await _createYearlyTaskRecord(targetYear: targetYear);
@@ -618,6 +619,11 @@ class DataRepositoryImpl
     }
   }
 
+  @override
+  Future<Result<List<int>, Exception>> identifyWeeklyTask() async {
+    return await _dataSource.createWeeklyTaskRecord();
+  }
+
   /// 月単位タスクの新しい日付の枠を作成するメソッド
   Future<Result<QueryTaskListSnapshot<QMonthlyTask>, Exception>>
       _createMonthlyTaskRecord({
@@ -689,18 +695,7 @@ class DataRepositoryImpl
   // 折りたたみ用
   async {
     // Entity のリストを保存用 DTO のリストに変換する
-    final listOfETask = updatingETaskList.toValueList(growable: false);
-
-    final QueryTaskList queryTaskList = switch (listOfETask) {
-      List<EDailyTask>() => listOfETask.toQueryTaskList(),
-      List<EWeeklyTask>() => listOfETask.toQueryTaskList(),
-      List<EMonthlyTask>() => listOfETask.toQueryTaskList(),
-      List<EYearlyTask>() => listOfETask.toQueryTaskList(),
-      _ => throw ArgumentError(
-          "[DataRepository.saveTaskChanges] リスト要素の型が不正です"
-          "\n（${listOfETask.runtimeType}）",
-        ),
-    };
+    final QueryTaskList queryTaskList = updatingETaskList.toQueryTaskList();
     // データソースに保存する
     final Result<void, Exception> result =
         await _dataSource.saveTaskListChanges(
@@ -711,7 +706,7 @@ class DataRepositoryImpl
     switch (result) {
       case Success():
         // 反映完了まで await
-        await _cacheTaskChanges(updatingETaskList.pass());
+        await cacheTaskChanges(updatingETaskList.pass());
         return Success(null);
       case Failure(
           exception: final Exception exc,

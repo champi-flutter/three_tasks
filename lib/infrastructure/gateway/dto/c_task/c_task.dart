@@ -4,6 +4,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:three_tasks/data_foundation/value_object/review.dart';
 import 'package:three_tasks/data_foundation/task_base/task_base.dart';
 import 'package:three_tasks/data_foundation/value_object/task_recurrence.dart';
+import 'package:three_tasks/domain/value_object/task_title.dart';
 
 part 'c_task.freezed.dart';
 
@@ -11,7 +12,7 @@ part 'c_task.freezed.dart';
 sealed class CTask extends TaskBase{
 
   /// タスクタイトル
-  String get title;
+  TaskTitle get title;
 
   /// 一意の識別子
   int get id;
@@ -38,7 +39,7 @@ abstract class CDailyTask with DailyTaskBase, _$CDailyTask implements CTask {
   const CDailyTask._();
 
   const factory CDailyTask({
-    required String title,
+    required TaskTitle title,
     required Date date,
     required int id,
     required bool isChecked,
@@ -53,7 +54,7 @@ abstract class CWeeklyTask with WeeklyTaskBase, _$CWeeklyTask implements CTask {
   const CWeeklyTask._();
 
   const factory CWeeklyTask({
-    required String title,
+    required TaskTitle title,
     required UniqueWeek week,
     required int id,
     required bool isChecked,
@@ -71,7 +72,7 @@ abstract class CMonthlyTask with MonthlyTaskBase, _$CMonthlyTask implements CTas
   const CMonthlyTask._();
 
   const factory CMonthlyTask({
-    required String title,
+    required TaskTitle title,
     required Month month,
     required int id,
     required bool isChecked,
@@ -86,7 +87,7 @@ abstract class CYearlyTask with YearlyTaskBase, _$CYearlyTask implements CTask {
   const CYearlyTask._();
 
   const factory CYearlyTask({
-    required String title,
+    required TaskTitle title,
     required int year,
     required int id,
     required bool isChecked,
